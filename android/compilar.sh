@@ -10,9 +10,9 @@ if [ ! -f firma/mis-juegos.jks ]; then
   keytool -genkeypair -keystore firma/mis-juegos.jks -storepass:file firma/clave.txt -alias juegos -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=Mis juegos"
 fi
 "$BT/aapt2" compile --dir res -o salida/res.zip
-"$BT/aapt2" link -o salida/base.apk -I "$PLAT" --manifest AndroidManifest.xml salida/res.zip
+"$BT/aapt2" link --java salida/r -o salida/base.apk -I "$PLAT" --manifest AndroidManifest.xml salida/res.zip
 # -parameters evita un fallo de D8 8.2 con clases anónimas compiladas con Java 21
-javac -parameters -encoding UTF-8 --release 11 -classpath "$PLAT" -d salida/clases src/io/github/gabrirobleda/misjuegos/*.java
+javac -parameters -encoding UTF-8 --release 11 -classpath "$PLAT" -d salida/clases salida/r/io/github/gabrirobleda/misjuegos/R.java src/io/github/gabrirobleda/misjuegos/*.java
 java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "$PLAT" --output salida/dex salida/clases/io/github/gabrirobleda/misjuegos/*.class
 (cd salida/dex && jar uf ../base.apk classes.dex)
 "$BT/zipalign" -f 4 salida/base.apk salida/alineada.apk

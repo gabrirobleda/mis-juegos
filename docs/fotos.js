@@ -72,6 +72,10 @@ var Fotos = (function () {
     }
     return ocupado;
   }
+  function contar(id, corazon, c) { // para que la familia sepa que la ha visto y si le gusta
+    return fetch(ALMACEN + '/api/estado/' + id, { method: 'POST', headers: { Authorization: 'Bearer ' + c.pase }, body: JSON.stringify({ corazon: corazon }) })
+      .then(function (r) { if (!r.ok) throw new Error('almacén ' + r.status); });
+  }
   /* Miniatura cuadrada: se hace la primera vez y se guarda, que abrir ocho fotos grandes a la vez es mucho para la tablet */
   var cola = Promise.resolve();
   function mini(id) {
@@ -97,7 +101,7 @@ var Fotos = (function () {
   }
   function una(id) { return pedir('readonly', function (s) { return s.get(id); }); }
   return {
-    mini: mini, una: una, traer: traer, repasar: repasar,
+    contar: contar, mini: mini, una: una, traer: traer, repasar: repasar,
     alCambiar: function (f) { avisar = f; },
     lista: function () { return lista; }
   };

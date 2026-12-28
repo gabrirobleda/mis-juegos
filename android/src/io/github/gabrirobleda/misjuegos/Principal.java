@@ -1,12 +1,15 @@
 package io.github.gabrirobleda.misjuegos;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.VpnService;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -19,6 +22,8 @@ public class Principal extends Activity {
     private static final String WEB = "https://gabrirobleda.github.io/mis-juegos/";
     private static final long APAGAR_TRAS = 10 * 60 * 1000;
 
+    private static final int PERMISO = 1;
+
     private WebView web;
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable dejarApagar = () -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -27,6 +32,24 @@ public class Principal extends Activity {
     @Override protected void onCreate(Bundle guardado) {
         super.onCreate(guardado);
         crearWeb();
+    }
+
+    /** Lo que la página puede pedir a la tablet. Solo lo ve nuestra web, porque la app no abre ninguna otra. */
+    private final class Tablet {
+        @JavascriptInterface public boolean soloEsta() { return Bloqueo.querido(Principal.this) && Bloqueo.permitido(Principal.this); }
+        @JavascriptInterface public void ponerSoloEsta(boolean si) { runOnUiThread(() -> bloquear(si)); }
+    }
+
+    private void bloquear(boolean si) {
+        Intent permiso = si ? VpnService.prepare(this) : null;
+        if (permiso != null) { startActivityForResult(permiso, PERMISO); return; } // Android pregunta una sola vez
+        Bloqueo.ajustes(this).edit().putBoolean("solo_esta", si).apply();
+        Bloqueo.aplicar(this);
+        if (web != null) web.evaluateJavascript("window.alCambiarTablet&&alCambiarTablet()", null);
+    }
+
+    @Override protected void onActivityResult(int que, int resultado, Intent datos) {
+        if (que == PERMISO && resultado == RESULT_OK) bloquear(true);
     }
 
     private void crearWeb() {
@@ -46,6 +69,7 @@ public class Principal extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportZoom(false);
         s.setTextZoom(100); // que el tamaño de letra del sistema no descoloque la cuadrícula
+        web.addJavascriptInterface(new Tablet(), "Tablet");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return !r.getUrl().toString().startsWith(WEB); // no sale nunca de los juegos
@@ -93,7 +117,7 @@ public class Principal extends Activity {
         if (web != null && web.canGoBack()) web.goBack();
     }
 
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); noApagar(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); noApagar(); if (Bloqueo.querido(this)) Bloqueo.aplicar(this); }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
         reloj.removeCallbacksAndMessages(null);

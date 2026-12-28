@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 11; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 12; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -34,7 +34,7 @@
     u = Math.min(Math.min(W, H), Math.max(W, H) / 1.4) / 100;
     document.documentElement.style.setProperty('--u', u + 'px');
   }
-  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, domino: verDomino, fotos: verFotos, galeria: verGaleria, codigo: verCodigo })[pantalla](); }
+  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, domino: verDomino, fotos: verFotos, galeria: verGaleria, ajustes: verAjustes, codigo: verCodigo })[pantalla](); }
   var SALIR = boton('inicio', 'salir', 'Salir', 'salir');
   function ir(p) { clearTimeout(relojD); if (video) { video.pause(); video = null; } pantalla = p; sordoHasta = Date.now() + 450; cerrarAviso(); pintar(); despierta(); }
 
@@ -307,9 +307,43 @@
         var im = document.createElement('img'), x = URL.createObjectURL(f.mini); urlsMini.push(x);
         im.src = x; im.alt = ''; im.draggable = false; b.insertBefore(im, b.firstChild);
         b.setAttribute('aria-label', 'De ' + f.de);
+        if (corazones[id]) b.insertAdjacentHTML('beforeend', '<svg class="gusta" viewBox="0 0 24 24">' + CORAZON + '</svg>');
         if (f.video) b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M9.500 7l8 5-8 5z"/></svg>');
       }).catch(function () {});
     });
+  }
+  /* Corazón. Lo visto y lo que gusta se apunta aquí y se manda a la familia en cuanto haya internet. */
+  var corazones = leer('corazones', {}), porContar = leer('por-contar', null), relojC = 0, contando = false;
+  if (!porContar) { porContar = {}; vistas.forEach(function (id) { porContar[id] = 1; }); } // las que vio antes de existir esto
+  function apuntar(id) {
+    porContar[id] = (porContar[id] || 0) + 1; guardar('por-contar', porContar);
+    clearTimeout(relojC); relojC = setTimeout(contarEstados, 1500);
+  }
+  function contarEstados() {
+    var id = Object.keys(porContar)[0], n = porContar[id];
+    if (!id || !familia || contando) return;
+    contando = true;
+    Fotos.contar(id, !!corazones[id], familia).then(function () {
+      contando = false;
+      if (porContar[id] === n) { delete porContar[id]; guardar('por-contar', porContar); } // si ha cambiado de idea mientras, se vuelve a mandar
+      contarEstados();
+    }, function () { contando = false; });
+  }
+  var CORAZON = '<path d="M12 21C3 14.500 1.500 10 3 6.500 4.800 2.500 10 2.800 12 7c2-4.200 7.200-4.500 9-.5C22.500 10 21 14.500 12 21z"/>';
+  function botonCorazon(id) {
+    var si = corazones[id];
+    return '<button class="b corazon' + (si ? ' puesto' : '') + '" data-a="corazon"><svg viewBox="0 0 24 24">' + CORAZON + '</svg>' + (si ? 'Te gusta' : 'Me gusta') + '</button>';
+  }
+  function darCorazon(b) {
+    var id = mirando; if (!id) return;
+    if (corazones[id]) delete corazones[id]; else corazones[id] = 1;
+    guardar('corazones', corazones); apuntar(id);
+    sordoHasta = Date.now() + 1000; // el segundo toque del temblor no lo quita
+    b.insertAdjacentHTML('afterend', botonCorazon(id)); b.parentNode.removeChild(b);
+    if (corazones[id]) {
+      var m = document.getElementById('marco'), viejo = m.querySelector('.latido'); if (viejo) m.removeChild(viejo);
+      m.insertAdjacentHTML('beforeend', '<svg class="latido" viewBox="0 0 24 24">' + CORAZON + '</svg>');
+    }
   }
   function flechas() {
     function flecha(a, t, hay) { return hay ? boton(a, '', t, a === 'fotoOtra' ? 'si' : '') : '<span class="b vacio"></span>'; }
@@ -319,8 +353,9 @@
     document.documentElement.lang = 'es';
     var ids = Fotos.lista(), id = ids[cual = Math.max(0, Math.min(cual, ids.length - 1))];
     app.innerHTML = '<div class="pantalla fotos' + (vertical ? ' vert' : '') + '"><div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div>' +
-      '<div class="panel"><div class="pie" id="pie"></div><div class="fila" id="flechas">' + flechas() + '</div><div class="fila">' + boton('galeria', 'cuadro', 'Todas las fotos') + '</div></div></div>';
+      '<div class="panel"><div class="pie" id="pie"></div><div class="fila" id="flechas">' + flechas() + '</div><div class="fila">' + (id ? botonCorazon(id) : '') + boton('galeria', 'cuadro', 'Todas') + '</div></div></div>';
     if (video) { video.pause(); video = null; }
+    mirando = '';
     if (!id) return;
     Fotos.una(id).then(function (f) {
       if (pantalla !== 'fotos' || Fotos.lista()[cual] !== id || !f) return;
@@ -334,7 +369,7 @@
       pie.textContent = ''; pie.appendChild(b); pie.appendChild(t);
       if (vistas.indexOf(id) < 0) {
         vistas = vistas.filter(function (v) { return Fotos.lista().indexOf(v) >= 0; }).concat(id);
-        guardar('fotos-vistas', vistas);
+        guardar('fotos-vistas', vistas); apuntar(id);
       }
     }).catch(function () {});
   }
@@ -369,7 +404,7 @@
   var ultimaVez = 0;
   function traerFotos() {
     if (Date.now() - ultimaVez < 20000) return;
-    if (familia && navigator.onLine !== false && !document.hidden) { ultimaVez = Date.now(); Fotos.traer(familia).catch(function () { /* sin internet: ya vendrán */ }); }
+    if (familia && navigator.onLine !== false && !document.hidden) { ultimaVez = Date.now(); Fotos.traer(familia).then(contarEstados).catch(function () { /* sin internet: ya vendrán */ }); }
   }
   function fotosCambiadas() { // nunca se le cambia la foto que está mirando ni el botón que está pulsando
     if (Object.keys(dedos).length) { setTimeout(fotosCambiadas, 1000); return; }
@@ -382,7 +417,16 @@
     }
   }
   Fotos.alCambiar(fotosCambiadas);
-  /* El código se pone una sola vez, por un nieto: se mantiene pulsada la esquina de «versión» dos segundos en el inicio. */
+  /* Ajustes de la familia: se mantiene pulsada la esquina de «versión» en el inicio (cuatro segundos si el código ya está puesto).
+     Tablet: lo pone la app de Android (android/), que puede dejar sin internet a las demás apps. */
+  var nativa = window.Tablet || null;
+  function verAjustes() {
+    var puesto = nativa && nativa.soloEsta();
+    app.innerHTML = '<div class="pantalla codigo ajustes"><b>Para la familia</b><div><p>Internet solo para esta app:<br><strong>' + (!nativa ? 'hay que instalar la app nueva' : puesto ? 'SÍ' : 'NO') + '</strong></p>' +
+      (nativa ? '<div class="fila">' + (puesto ? boton('internet', '', 'Dar internet a todas') : boton('internet', '', 'Solo esta app', 'si')) + '</div>' : '') + '</div>' +
+      '<div class="fila">' + boton('ponerCodigo', '', familia ? 'Cambiar el código' : 'Poner el código', familia ? '' : 'si') + '</div><div class="fila">' + SALIR + '</div></div>';
+  }
+  window.alCambiarTablet = function () { if (pantalla === 'ajustes') verAjustes(); };
   function verCodigo() {
     var t = Cifrado.LETRAS.split('').map(function (c) { return '<button data-a="letra" data-i="' + c + '">' + c + '</button>'; }).join('');
     var huecos = (tecleado + '················').slice(0, Cifrado.LARGO).replace(/(.{4})(?=.)/g, '$1 ');
@@ -426,11 +470,14 @@
     hoja: function () { hoja = (hoja + 1) % Math.ceil(DIBUJOS.length / 12); ir('elegir'); },
     fotos: abrirFotos,
     video: tocarVideo,
+    corazon: darCorazon,
     galeria: function () { hojaF = Math.floor(cual / POR_HOJA); ir('galeria'); },
     hojaFotos: function () { hojaF++; ir('galeria'); },
     foto: function (b) { cual = +b.getAttribute('data-i'); ir('fotos'); },
     fotoAntes: function () { pasarFoto(-1); },
     fotoOtra: function () { pasarFoto(1); },
+    internet: function () { nativa.ponerSoloEsta(!nativa.soloEsta()); },
+    ponerCodigo: function () { tecleado = estadoCodigo = ''; ir('codigo'); },
     letra: letra,
     quitarLetra: function () { tecleado = tecleado.slice(0, -1); estadoCodigo = ''; verCodigo(); },
     domino: abrirDomino,
@@ -459,8 +506,7 @@
     return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m;
   }
   var relojV = 0;
-  function enVersion(e) { // sin código aún: vale toda la esquina, que las letras son pequeñas; con código, solo las letras
-    if (familia) return e.target.id === 'version';
+  function enVersion(e) { // vale toda la esquina, que las letras son pequeñas
     var r = document.getElementById('version').getBoundingClientRect();
     return e.clientX > r.left - 25 * u && e.clientY > r.top - 12 * u;
   }
@@ -469,8 +515,8 @@
     clearTimeout(relojV);
     if (pantalla === 'inicio' && enVersion(e)) relojV = setTimeout(function () {
       if (pantalla !== 'inicio') return;
-      dedos = {}; tecleado = estadoCodigo = ''; entrar('codigo'); // al soltar ya no abre el juego de debajo
-    }, 1500);
+      dedos = {}; entrar('ajustes'); // al soltar ya no abre el juego de debajo
+    }, familia ? 4000 : 1500);
     if (Date.now() < sordoHasta || e.button > 0) return;
     var b = e.target.closest('[data-a]');
     if (b) { b.classList.add('pulsado'); dedos[e.pointerId] = { b: b }; return; }

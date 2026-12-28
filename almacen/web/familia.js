@@ -20,7 +20,7 @@
       var ids = (await (await llamar('fotos')).json()).fotos;
       guardar('codigo', codigo); di('');
       $('entrar').hidden = true; $('dentro').hidden = false;
-      await verUltimas(ids);
+      verEstado(); await verUltimas(ids);
     } catch (e) { di(motivo(e), true); }
   }
 
@@ -44,8 +44,23 @@
         if (datos.video) await llamar('videos/' + datos.video, { method: 'DELETE' });
         await llamar('fotos/' + id, { method: 'DELETE' }); f.remove(); di('Borrada.'); } catch (e) { b.disabled = false; di(motivo(e), true); }
     };
-    f.append(i, c, b);
+    var s = document.createElement('p'); s.className = 'estado'; f.dataset.id = id;
+    f.append(i, c, s, b); marcar(f);
   }
+  /* Lo que ha hecho Mamie con cada una */
+  var estado = {}, mirado = 0;
+  function marcar(f) {
+    var e = estado[f.dataset.id];
+    f.querySelector('.estado').textContent = e === 1 ? '❤️ Le gusta' : e === 0 ? '✓ Vista' : 'Sin ver todavía';
+  }
+  async function verEstado() {
+    if (!acceso || document.hidden || Date.now() - mirado < 20000) return;
+    mirado = Date.now();
+    try { estado = (await (await llamar('estado')).json()).estado; } catch (e) { return; }
+    document.querySelectorAll('#ultimas figure[data-id]').forEach(marcar);
+  }
+  document.addEventListener('visibilitychange', verEstado);
+  setInterval(verEstado, 120000);
 
   /* Reduce la foto antes de enviarla; de paso se pierden los datos ocultos, como el lugar donde se hizo */
   async function reducir(archivo) {

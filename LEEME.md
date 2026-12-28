@@ -41,3 +41,9 @@ Los nietos envían fotos desde una página web y la tablet las baja sola cuando 
 - En la tablet se pone una vez: en el inicio, mantener pulsada la esquina de «versión N» dos segundos (vale toda la esquina mientras no haya código). Sin código no aparece el botón «Fotos».
 
 Publicar un cambio del almacén (desde `almacen/`): `npx wrangler@4 deploy`. Probar en local: `node codigo.mjs` y `npx wrangler@4 dev --local --port 8787`, con el código de prueba que está en `codigo.mjs`.
+
+## Corazones, «vista» y pantalla «Para la familia» (versión 12)
+
+- Al ver una foto o tocar «Me gusta», la tablet lo apunta y lo manda en cuanto hay internet (`POST /api/estado/<id>`). La página de la familia enseña «Sin ver todavía», «✓ Vista» o «❤️ Le gusta».
+- La esquina de «versión» abre «Para la familia»: poner o cambiar el código, y dejar internet solo para esta app. Dos segundos si no hay código; cuatro si ya está puesto.
+- El corte de internet es de la app de Android 1.1 o posterior (`Bloqueo.java`): una VPN local que no lleva a ningún sitio y de la que solo se libra esta app. Se vuelve a poner al encender (`AlEncender.java`). Con ella puesta no se actualizan las demás apps, y para un wifi con página de entrada hay que quitarla un momento.
