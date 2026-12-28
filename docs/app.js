@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 13; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 14; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -379,7 +379,7 @@
   var CORAZON = '<path d="M12 21C3 14.500 1.500 10 3 6.500 4.800 2.500 10 2.800 12 7c2-4.200 7.200-4.500 9-.5C22.500 10 21 14.500 12 21z"/>';
   function botonCorazon(id) {
     var si = corazones[id];
-    return '<button class="b corazon' + (si ? ' puesto' : '') + '" data-a="corazon"><svg viewBox="0 0 24 24">' + CORAZON + '</svg>' + (si ? 'Te gusta' : 'Me gusta') + '</button>';
+    return '<button class="corazon' + (si ? ' puesto' : '') + '" data-a="corazon" aria-label="' + (si ? 'Te gusta' : 'Me gusta') + '"><svg viewBox="1 2.500 22 20">' + CORAZON + '</svg></button>';
   }
   function darCorazon(b) {
     var id = mirando; if (!id) return;
@@ -392,15 +392,23 @@
       m.insertAdjacentHTML('beforeend', '<svg class="latido" viewBox="0 0 24 24">' + CORAZON + '</svg>');
     }
   }
-  function flechas() {
-    function flecha(a, t, hay) { return hay ? boton(a, '', t, a === 'fotoOtra' ? 'si' : '') : '<span class="b vacio"></span>'; }
-    return flecha('fotoAntes', 'Anterior', cual > 0) + flecha('fotoOtra', 'Siguiente', cual < Fotos.lista().length - 1);
+  function flechas() { // a los lados de la foto, de arriba abajo; si no hay más, queda el hueco y la foto no se mueve
+    function flecha(a, t, punta, hay) {
+      var e = document.querySelector('.' + a); e.style.visibility = hay ? '' : 'hidden';
+      if (!e.innerHTML) e.innerHTML = '<svg viewBox="0 0 12 24"><path d="' + punta + '"/></svg>';
+      e.setAttribute('aria-label', t);
+    }
+    flecha('fotoAntes', 'Anterior', 'M10 3 2.500 12 10 21', cual > 0);
+    flecha('fotoOtra', 'Siguiente', 'M2 3l7.500 9L2 21', cual < Fotos.lista().length - 1);
   }
   function verFotos() {
     document.documentElement.lang = 'es';
     var ids = Fotos.lista(), id = ids[cual = Math.max(0, Math.min(cual, ids.length - 1))];
-    app.innerHTML = '<div class="pantalla fotos' + (vertical ? ' vert' : '') + '"><div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div>' +
-      '<div class="panel"><div class="pie" id="pie"></div><div class="fila" id="flechas">' + flechas() + '</div><div class="fila">' + (id ? botonCorazon(id) : '') + boton('galeria', 'cuadro', 'Todas') + '</div></div></div>';
+    var pieFoto = '<div class="pie" id="pie"></div>'; // apaisada va entre los botones, para que la foto sea más grande
+    app.innerHTML = '<div class="pantalla fotos' + (vertical ? '' : ' ancha') + '"><div class="tramo"><button class="lado fotoAntes" data-a="fotoAntes"></button>' +
+      '<div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div><button class="lado fotoOtra" data-a="fotoOtra"></button></div>' +
+      (vertical ? pieFoto : '') + '<div class="abajo">' + boton('galeria', 'cuadro', 'Todas') + (vertical ? '' : pieFoto) + (id ? botonCorazon(id) : '') + '</div></div>';
+    flechas();
     if (video) { video.pause(); video = null; }
     mirando = '';
     if (!id) return;
@@ -460,7 +468,7 @@
     else if (pantalla === 'fotos') {
       if (!document.querySelector('#marco img')) { verFotos(); return; }
       var i = Fotos.lista().indexOf(mirando); if (i >= 0) cual = i;
-      document.getElementById('flechas').innerHTML = flechas();
+      flechas();
     }
   }
   Fotos.alCambiar(fotosCambiadas);
