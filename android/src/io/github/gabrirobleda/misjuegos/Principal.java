@@ -1,11 +1,17 @@
 package io.github.gabrirobleda.misjuegos;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.VpnService;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -32,6 +38,7 @@ public class Principal extends Activity {
     @Override protected void onCreate(Bundle guardado) {
         super.onCreate(guardado);
         crearWeb();
+        escucharTeclas();
     }
 
     /** Lo que la página puede pedir a la tablet. Solo lo ve nuestra web, porque la app no abre ninguna otra. */
@@ -111,15 +118,40 @@ public class Principal extends Activity {
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    /** «Atrás» vuelve al inicio de los juegos; en el inicio no hace nada, para que no se cierre sin querer. */
+    /** Los botones táctiles de la tablet se tocan sin querer al sujetarla. «Atrás» no hace nada: para salir de un juego está «Salir». */
     @SuppressWarnings("deprecation")
-    @Override public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
+    @Override public void onBackPressed() { }
+
+    /** «Recientes» no se puede anular, pero Android avisa de que se ha tocado: la app vuelve delante enseguida. El de inicio, que es de apretar, sí sale. */
+    private boolean delante; private long tapada; private int intentos;
+    private final BroadcastReceiver teclas = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            String que = i.getStringExtra("reason");
+            if ("homekey".equals(que)) { intentos = 0; reloj.removeCallbacks(volver); }
+            else if ("recentapps".equals(que) && (delante || SystemClock.elapsedRealtime() - tapada < 2000)) {
+                intentos = 15; reloj.removeCallbacks(volver); reloj.post(volver);
+            }
+        }
+    };
+    /** Durante tres segundos, si no está delante, vuelve: la lista de recientes tarda en abrirse y a veces se abre después. */
+    private final Runnable volver = new Runnable() {
+        @Override public void run() {
+            if (intentos-- <= 0) return;
+            if (!delante) startActivity(new Intent(Principal.this, Principal.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            if (!delante) ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).moveTaskToFront(getTaskId(), 0);
+            reloj.postDelayed(this, 200);
+        }
+    };
+    @SuppressWarnings("deprecation")
+    private void escucharTeclas() {
+        IntentFilter f = new IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(teclas, f, RECEIVER_NOT_EXPORTED); else registerReceiver(teclas, f);
     }
 
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); noApagar(); if (Bloqueo.querido(this)) Bloqueo.aplicar(this); }
-    @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); delante = true; if (web != null) web.onResume(); noApagar(); if (Bloqueo.querido(this)) Bloqueo.aplicar(this); }
+    @Override protected void onPause() { delante = false; tapada = SystemClock.elapsedRealtime(); if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
+        unregisterReceiver(teclas);
         reloj.removeCallbacksAndMessages(null);
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();

@@ -65,3 +65,8 @@ En la mano de Mamie, las fichas que no puede poner llevan una X roja; las que s�
 Siempre arriba y grandes (`barra()` en `app.js`): abajo Mamie les da sin querer con la mano. En vertical, una barra a todo lo ancho; con la tablet tumbada, arriba a la derecha. No volver a poner ninguno abajo.
 
 El corazón, una vez puesto, no se puede quitar (versión 18).
+
+## Botones táctiles de la tablet (app 1.2) y pasar fotos (versión 19)
+
+- «Atrás» no hace nada y «recientes» devuelve a la app al momento (`Principal.java`): Mamie los toca al sujetar la tablet. El de inicio, que es de apretar, sí sale de la app: es la salida para la familia.
+- En las fotos no va nada a los lados, que es por donde la agarra: «Anterior» y «Siguiente» están arriba, y también se pasa deslizando.

@@ -11,10 +11,11 @@
     luz: '<path d="M9 18h6M10 21h4M8 15a6.500 6.500 0 1 1 8 0v3H8z"/>',
     atras: '<path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 12h-4"/>',
     borrar: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',
+    menos: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 18; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 19; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -393,22 +394,17 @@
     var m = document.getElementById('marco'), viejo = m.querySelector('.latido'); if (viejo) m.removeChild(viejo);
     m.insertAdjacentHTML('beforeend', '<svg class="latido" viewBox="0 0 24 24">' + CORAZON + '</svg>');
   }
-  function flechas() { // a los lados de la foto, de arriba abajo; si no hay más, queda el hueco y la foto no se mueve
-    function flecha(a, t, punta, hay) {
-      var e = document.querySelector('.' + a); e.style.visibility = hay ? '' : 'hidden';
-      if (!e.innerHTML) e.innerHTML = '<svg viewBox="0 0 12 24"><path d="' + punta + '"/></svg>';
-      e.setAttribute('aria-label', t);
-    }
-    flecha('fotoAntes', 'Anterior', 'M10 3 2.500 12 10 21', cual > 0);
-    flecha('fotoOtra', 'Siguiente', 'M2 3l7.500 9L2 21', cual < Fotos.lista().length - 1);
+  function flechas() { // si no hay más hacia un lado queda el hueco: el otro botón no cambia de sitio
+    document.querySelector('.antes').style.visibility = cual > 0 ? '' : 'hidden';
+    document.querySelector('.otra').style.visibility = cual < Fotos.lista().length - 1 ? '' : 'hidden';
   }
   function verFotos() {
     document.documentElement.lang = 'es';
     var ids = Fotos.lista(), id = ids[cual = Math.max(0, Math.min(cual, ids.length - 1))];
-    var pieFoto = '<div class="pie" id="pie"></div>'; // apaisada va entre los botones, para que la foto sea más grande
-    app.innerHTML = '<div class="pantalla fotos' + (vertical ? '' : ' ancha') + '"><div class="arriba">' + boton('galeria', 'cuadro', 'Todas') + (vertical ? '' : pieFoto) + (id ? botonCorazon(id) : '') + '</div><div class="tramo"><button class="lado fotoAntes" data-a="fotoAntes"></button>' +
-      '<div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div><button class="lado fotoOtra" data-a="fotoOtra"></button></div>' +
-      (vertical ? pieFoto : '') + '</div>';
+    var todas = boton('galeria', 'cuadro', 'Todas'), corazon = id ? botonCorazon(id) : '';
+    var pasar = boton('fotoAntes', 'menos', 'Anterior', 'antes') + '<button class="b otra" data-a="fotoOtra">Siguiente<svg viewBox="0 0 24 24">' + ICO.mas + '</svg></button>';
+    app.innerHTML = '<div class="pantalla fotos' + (vertical ? ' vert' : '') + '">' + (vertical ? '<div class="arriba">' + todas + corazon + '</div>' + barra(pasar) : '<div class="arriba">' + todas + pasar + corazon + '</div>') +
+      '<div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div><div class="pie" id="pie"></div></div>';
     flechas();
     if (video) { video.pause(); video = null; }
     mirando = '';
@@ -557,6 +553,19 @@
 
   /* ---------- Toques ---------- */
   var dedos = {};
+  /* La foto también se pasa deslizando. Apoyar o temblar no basta: hay que arrastrar un buen trozo. */
+  function arrastrar(e, d) {
+    var x = e.clientX - d.x, m = document.getElementById('marco');
+    if (pantalla !== 'fotos' || !m) return;
+    if (!d.va && Math.abs(x) > 4 * u && Math.abs(x) > Math.abs(e.clientY - d.y)) { d.va = true; if (d.b) d.b.classList.remove('pulsado'); }
+    if (d.va) m.style.transform = 'translateX(' + (hayFoto(x) ? x : x / 5) + 'px)'; // en la última se resiste
+  }
+  function hayFoto(x) { return x > 0 ? cual > 0 : cual < Fotos.lista().length - 1; }
+  function soltarFoto(e, d) {
+    var x = e.clientX - d.x, m = document.getElementById('marco');
+    if (pantalla !== 'fotos' || !m) return;
+    if (Math.abs(x) > 14 * u && hayFoto(x) && Date.now() >= sordoHasta) pasarFoto(x > 0 ? -1 : 1); else m.style.transform = '';
+  }
   function cerca(e, el) {
     var r = el.getBoundingClientRect(), m = 5 * u;
     return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m;
@@ -575,14 +584,16 @@
     }, familia ? 4000 : 1500);
     if (Date.now() < sordoHasta || e.button > 0) return;
     var b = e.target.closest('[data-a]');
-    if (b) { b.classList.add('pulsado'); dedos[e.pointerId] = { b: b }; return; }
+    if (b) { b.classList.add('pulsado'); dedos[e.pointerId] = { b: b, foto: b.id === 'marco', x: e.clientX, y: e.clientY }; return; }
     if (!aviso.hidden) return;
     if (pantalla === 'sopa' && e.target.closest('#cuadro')) dedos[e.pointerId] = { trazo: empezarTrazo(casilla(e), punto(e)) };
+    if (pantalla === 'fotos' && e.target.closest('#marco')) dedos[e.pointerId] = { foto: true, x: e.clientX, y: e.clientY };
     if (pantalla === 'domino' && e.target.closest('#mesa')) tocarMesa(e);
     if (pantalla === 'color' && e.target.closest('#lienzo')) tocarDibujo(e);
   });
   document.addEventListener('pointermove', function (e) {
     var d = dedos[e.pointerId];
+    if (d && d.foto) arrastrar(e, d);
     if (!d || !d.trazo || pantalla !== 'sopa' || !aviso.hidden) return;
     var antes = d.trazo.b;
     seguirTrazo(d.trazo, e);
@@ -596,6 +607,7 @@
     clearTimeout(relojV);
     var d = dedos[e.pointerId]; delete dedos[e.pointerId];
     if (!d) return;
+    if (d.foto && (d.va || !d.b)) { soltarFoto(e, d); return; }
     if (d.b) {
       d.b.classList.remove('pulsado');
       if (document.body.contains(d.b) && Date.now() >= sordoHasta && cerca(e, d.b)) HACER[d.b.getAttribute('data-a')](d.b);
@@ -615,8 +627,9 @@
   document.addEventListener('pointercancel', function (e) {
     clearTimeout(relojV);
     var d = dedos[e.pointerId]; delete dedos[e.pointerId];
+    if (d && d.foto) { var m = document.getElementById('marco'); if (m) m.style.transform = ''; }
     if (d && d.b) d.b.classList.remove('pulsado');
-    else if (d) acabarTrazo(d.trazo);
+    else if (d && d.trazo) acabarTrazo(d.trazo);
   });
   document.addEventListener('click', function (e) { // teclado o lector de pantalla
     var b = e.detail === 0 && e.target.closest('[data-a]');
