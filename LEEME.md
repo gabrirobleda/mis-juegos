@@ -54,8 +54,12 @@ Las dobles van siempre cruzadas a sus dos vecinas, también en las esquinas (lo 
 
 ## Pantalla de la foto (versión 14)
 
-Anterior (azul) y siguiente (verde) son dos franjas altas a los lados de la foto; abajo solo «Todas» y un corazón grande, sin texto.
+Anterior (azul) y siguiente (verde) son dos franjas altas a los lados de la foto; arriba solo «Todas» y un corazón grande, sin texto.
 
 Turnos (versión 15): el lado que juega está iluminado y el otro se oscurece; cambia cuando la ficha ha llegado, no antes.
 
 En la mano de Mamie, las fichas que no puede poner llevan una X roja; las que sí, no se señalan (versión 16).
+
+## Botones de control (versión 17)
+
+Siempre arriba y grandes (`barra()` en `app.js`): abajo Mamie les da sin querer con la mano. En vertical, una barra a todo lo ancho; con la tablet tumbada, arriba a la derecha. No volver a poner ninguno abajo.

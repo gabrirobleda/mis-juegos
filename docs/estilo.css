@@ -18,6 +18,22 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .b.salir.pulsado, .b.ayudar.pulsado { background: #FFC93C; }
 .b.si { background: #1E6B3A; color: #fff; border-color: #1E6B3A; }
 
+/* Barra de control: siempre arriba */
+.barra { flex: none; align-self: stretch; display: flex; margin: 0 calc(var(--u) * -.8) calc(var(--u) * 2); }
+.barra .b { flex: 1; min-width: 0; margin: 0 calc(var(--u) * .8); height: calc(var(--u) * 16); font-size: calc(var(--u) * 6.2); }
+.barra .b svg { width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+.vert .barra .b { height: calc(var(--u) * 21); font-size: calc(var(--u) * 7); }
+.vert .barra .b svg { width: calc(var(--u) * 10); height: calc(var(--u) * 10); }
+/* dibujo encima del texto, cuando no hay sitio al lado */
+.barra.apilada .b { flex-direction: column; height: calc(var(--u) * 20); font-size: calc(var(--u) * 6); line-height: 1.05; }
+.barra.apilada .b svg { margin: 0 0 calc(var(--u) * .8); }
+.color .barra .b { font-size: calc(var(--u) * 5.2); }
+.color .barra .b svg { width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); }
+.b.todo { line-height: 1.05; }
+.color:not(.vert) .barra .b { height: calc(var(--u) * 15.5); }
+.color:not(.vert) .barra .todo, .color:not(.vert) .barra .todo + .b, .color:not(.vert) .barra + .barra .b { font-size: calc(var(--u) * 4.4); }
+.color:not(.vert) .barra + .barra .b svg { margin-right: calc(var(--u) * .8); }
+
 /* Inicio */
 .inicio { flex-direction: column; }
 .inicio .juego { flex: 1; margin: calc(var(--u) * 1.1); display: flex; align-items: center; border-radius: calc(var(--u) * 4);
@@ -47,7 +63,6 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .lista li.vista { text-decoration: line-through; text-decoration-thickness: 3px; }
 .lista li.vista::after { content: " \2713"; display: inline-block; margin-left: .2em; }
 
-.sopa .fila .b, .domino .fila .b { height: calc(var(--u) * 14); font-size: calc(var(--u) * 5.6); }
 
 /* Colorear */
 .lienzo { position: relative; flex: none; }
@@ -55,8 +70,8 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .dibujo .h { stroke: #1F2430; stroke-width: 6; stroke-linejoin: round; }
 .dibujo .l { fill: none; stroke: #1F2430; stroke-width: 6; stroke-linecap: round; pointer-events: none; }
 .dibujo .p { fill: #1F2430; pointer-events: none; }
-.colores { flex: 1; display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: space-between; margin: calc(var(--u) * 2) 0; }
-.colores button { width: 31%; height: calc(var(--u) * 14.5); border-radius: calc(var(--u) * 3); border: calc(var(--u) * .4) solid #1F2430; outline: none; }
+.colores { flex: 1; display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: space-between; }
+.colores button { width: 31%; height: calc(var(--u) * 13.5); border-radius: calc(var(--u) * 3); border: calc(var(--u) * .4) solid #1F2430; outline: none; }
 .colores button.elegido { box-shadow: 0 0 0 calc(var(--u) * .7) #FBF4E4, 0 0 0 calc(var(--u) * 1.7) #1F2430; }
 .elegir { flex-direction: column; }
 .elegir .rejilla { flex: 1; display: flex; flex-wrap: wrap; justify-content: space-evenly; align-content: space-evenly; }
@@ -69,7 +84,7 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .juegoD { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .rival, .mano { flex: none; border-radius: calc(var(--u) * 2.5); background: #FFF6D0; box-shadow: inset 0 0 0 calc(var(--u) * .7) #F0B400; }
 .rival { display: flex; justify-content: center; align-items: center; height: calc(var(--u) * 21); }
-.vert .rival { height: calc(var(--u) * 23); }
+.vert .rival { height: calc(var(--u) * 21); }
 /* el lado que no juega se apaga */
 .rival.espera, .mano.espera { background: #2E323C; box-shadow: none; }
 .espera .monton, .mano.espera button { opacity: .4; }
@@ -83,7 +98,7 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .mesa { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin: calc(var(--u) * 1.5) 0; background: #CFE6D2;
   border-radius: calc(var(--u) * 2.5); overflow: hidden; }
 .mesa svg, .mano svg { display: block; flex: none; }
-.mano { height: calc(var(--u) * 30); margin-bottom: calc(var(--u) * 1.5); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; }
+.mano { height: calc(var(--u) * 30); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; }
 .mano button { margin: calc(var(--u) * .5); padding: 0; border: 0; background: none; outline: none; }
 .mano svg { width: 100%; height: 100%; pointer-events: none; }
 .ficha rect { fill: #FFFDF5; stroke: #1F2430; stroke-width: .05; }
@@ -99,7 +114,8 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .ficha.cae rect { animation: cae .55s ease-in-out 4; }
 @keyframes cae { 0%, 100% { fill: #FFE08A; stroke: #1F2430; stroke-width: .05; } 50% { fill: #FFB300; stroke: #D0021B; stroke-width: .12; } }
 .mensaje { font-size: calc(var(--u) * 5.4); font-weight: 700; line-height: 1.2; }
-.domino .panel { flex: none; width: calc(var(--u) * 34); justify-content: space-between; }
+.domino .panel { flex: none; width: calc(var(--u) * 34); }
+.vert.domino { padding-bottom: calc(var(--u) * 7); } /* abajo del todo, nada: ahí apoya la mano */
 .vert.domino, .fotos { flex-direction: column; }
 .vert .mensaje { height: calc(var(--u) * 7); margin-top: calc(var(--u) * 1.5); text-align: center; flex: none; }
 .b.vacio { visibility: hidden; }
@@ -126,12 +142,11 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .lado.pulsado { background: #FFC93C; }
 .lado.pulsado svg { stroke: #1F2430; }
 .fotos .marco { margin: 0 calc(var(--u) * 1.5); }
-.abajo { flex: none; display: flex; align-items: center; }
-.abajo .b { flex: 1; height: calc(var(--u) * 20); font-size: calc(var(--u) * 7); }
-.abajo .b svg { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
+.arriba { flex: none; display: flex; align-items: center; margin-bottom: calc(var(--u) * 1.5); }
+.arriba .b { flex: 1; height: calc(var(--u) * 20); font-size: calc(var(--u) * 7); }
+.arriba .b svg { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
 .corazon { flex: 1.3; height: calc(var(--u) * 34); padding: 0; border: 0; background: none; outline: none; }
 .corazon svg { display: block; width: 100%; height: 100%; fill: #fff; stroke: #C62828; stroke-width: 1.3; stroke-linejoin: round; pointer-events: none; }
-.ancha .abajo { margin-top: calc(var(--u) * 1.5); }
 .ancha .pie { flex: 1.7; min-width: 0; padding: 0 calc(var(--u) * 2); }
 .ancha .corazon { flex: 1; height: calc(var(--u) * 28); }
 .corazon.puesto svg { fill: #E53935; }
@@ -140,8 +155,6 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
   pointer-events: none; opacity: 0; animation: latido 1.5s ease-out; }
 @keyframes latido { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1.1); } 40% { transform: scale(.95); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1); } }
 
-.b.todo { min-width: 0; line-height: 1.1; text-align: left; }
-.vert .b.todo { flex: 1.5; white-space: nowrap; }
 
 /* Galería */
 .galeria .mini { position: relative; padding: 0; }
@@ -162,8 +175,9 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .teclas button { width: 15%; height: calc(var(--u) * 10); margin: .8%; font: inherit; font-weight: 700; color: inherit; background: #fff; border: calc(var(--u) * .4) solid #1F2430; border-radius: calc(var(--u) * 2); outline: none; }
 .teclas .pulsado { background: #FFE08A; }
 .codigo .fila { width: 100%; }
+.codigo .fila .b { height: calc(var(--u) * 14); font-size: calc(var(--u) * 5.2); }
 .ajustes { text-align: center; }
-.ajustes > div:not(.fila) { width: 100%; }
+.ajustes > div:not(.fila):not(.barra) { width: 100%; }
 .ajustes .fila { width: auto; align-self: stretch; }
 .ajustes p { margin-bottom: calc(var(--u) * 4); line-height: 1.5; }
 .ajustes strong { font-size: calc(var(--u) * 6.4); }
@@ -182,4 +196,3 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .vert .lista li:nth-child(odd) { width: 52%; }
 .vert .lista li:nth-child(even) { width: 48%; }
 .vert .colores button { width: 15%; height: calc(var(--u) * 13.5); }
-.vert.color .panel .fila:first-child { order: 3; margin-top: calc(var(--u) * 1.5); }

@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 16; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 17; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -28,6 +28,8 @@
   function boton(accion, icono, texto, clase) {
     return '<button class="b ' + (clase || '') + '" data-a="' + accion + '">' + (icono ? '<svg viewBox="0 0 24 24">' + ICO[icono] + '</svg>' : '') + texto + '</button>';
   }
+  /* Los botones de control van siempre arriba: abajo les da sin querer con la mano */
+  function barra(botones, clase) { return '<div class="barra ' + (clase || '') + '">' + botones + '</div>'; }
   function medir() {
     W = window.innerWidth; H = window.innerHeight; vertical = H > W;
     // en ventanas casi cuadradas o con barra del navegador se encoge un poco para que quepa todo
@@ -86,10 +88,9 @@
     if (pista) { var w = sopa.palabras[pista.i]; h += caja(w.ini, pista.nivel > 1 ? w.fin : w.ini, lado, lado * 0.02, '', 'pista'); }
     for (var k = 0; k < N * N; k++) h += '<span style="left:' + (k % N) * lado + 'px;top:' + Math.floor(k / N) * lado + 'px;width:' + lado + 'px;height:' + lado + 'px;font-size:' + lado * 0.66 + 'px">' + sopa.letras[k] + '</span>';
     var lista = sopa.palabras.map(function (w, i) { return '<li' + (w.vista ? ' class="vista" style="background:' + MARCAS[i] + '"' : '') + '>' + w.p + '</li>'; }).join('');
-    var total = lado * N + borde, ayuda = boton('pista', 'luz', 'Ayuda', 'ayudar');
-    app.innerHTML = '<div class="pantalla sopa' + (vertical ? ' vert' : '') + '"><div class="cuadro" id="cuadro" style="width:' + total + 'px;height:' + total + 'px">' + h + '</div>' +
-      '<div class="panel">' + (vertical ? '' : '<div class="fila">' + SALIR + '</div>') +
-      '<ul class="lista">' + lista + '</ul><div class="fila">' + ayuda + (vertical ? SALIR : '') + '</div></div></div>'; // en vertical, «Salir» abajo: lejos de las letras
+    var total = lado * N + borde, mandos = barra(SALIR + boton('pista', 'luz', 'Ayuda', 'ayudar'), vertical ? '' : 'apilada');
+    app.innerHTML = '<div class="pantalla sopa' + (vertical ? ' vert' : '') + '">' + (vertical ? mandos : '') + '<div class="cuadro" id="cuadro" style="width:' + total + 'px;height:' + total + 'px">' + h + '</div>' +
+      '<div class="panel">' + (vertical ? '' : mandos) + '<ul class="lista">' + lista + '</ul></div></div>';
     verTrazo();
   }
   function punto(e) { // [columna, fila] con decimales
@@ -155,10 +156,10 @@
   function verColor() {
     document.documentElement.lang = 'es';
     var lado = Math.floor(Math.min(vertical ? W - 4 * u : H - 4 * u, vertical ? H - 62 * u : W - 58 * u));
-    app.innerHTML = '<div class="pantalla color' + (vertical ? ' vert' : '') + '"><div class="lienzo" id="lienzo" style="width:' + lado + 'px;height:' + lado + 'px">' + dibujoSVG(DIBUJOS[dib], pintados(dib)) + '</div>' +
-      '<div class="panel"><div class="fila">' + boton('elegir', 'cuadro', 'Dibujos') + '</div>' +
-      '<div class="colores">' + COLORES.map(function (c, i) { return '<button data-a="tinta" data-i="' + i + '" aria-label="color ' + (i + 1) + '" style="background:' + c + '"' + (i === tinta ? ' class="elegido"' : '') + '></button>'; }).join('') + '</div>' +
-      '<div class="fila">' + boton('deshacer', 'atras', 'Deshacer') + boton('borrar', 'borrar', 'BORRAR TODO', 'todo') + '</div></div></div>';
+    var dibujos = boton('elegir', 'cuadro', 'Dibujos'), otros = boton('deshacer', 'atras', 'Deshacer') + boton('borrar', 'borrar', 'BORRAR TODO', 'todo');
+    app.innerHTML = '<div class="pantalla color' + (vertical ? ' vert' : '') + '">' + (vertical ? barra(dibujos + otros, 'apilada') : '') + '<div class="lienzo" id="lienzo" style="width:' + lado + 'px;height:' + lado + 'px">' + dibujoSVG(DIBUJOS[dib], pintados(dib)) + '</div>' +
+      '<div class="panel">' + (vertical ? '' : barra(dibujos) + barra(otros)) +
+      '<div class="colores">' + COLORES.map(function (c, i) { return '<button data-a="tinta" data-i="' + i + '" aria-label="color ' + (i + 1) + '" style="background:' + c + '"' + (i === tinta ? ' class="elegido"' : '') + '></button>'; }).join('') + '</div></div></div>';
   }
   function hueco(x, y) {
     var e = document.elementFromPoint(x, y), h = e && e.getAttribute && e.getAttribute('data-h');
@@ -183,8 +184,8 @@
   }
   /* Rejilla de miniaturas, para elegir dibujo o foto */
   function rejilla(cabecera, minis, col, fil) {
-    var lado = Math.floor(Math.min((W - 4 * u) / col, (H - 18 * u) / fil) - 2 * u);
-    app.innerHTML = '<div class="pantalla elegir"><div class="fila">' + cabecera + '</div><div class="rejilla">' + minis.map(function (m) {
+    var lado = Math.floor(Math.min((W - 4 * u) / col, (H - (vertical ? 27 : 22) * u) / fil) - 2 * u);
+    app.innerHTML = '<div class="pantalla elegir' + (vertical ? ' vert' : '') + '">' + barra(cabecera) + '<div class="rejilla">' + minis.map(function (m) {
       return '<button class="mini" data-a="' + m.a + '" data-i="' + m.i + '" aria-label="' + m.nombre + '" style="width:' + lado + 'px;height:' + lado + 'px;margin:0 ' + Math.max(0, ((W - 4 * u) / col - lado) / 2 - 1) + 'px">' + m.html + '</button>';
     }).join('') + '</div></div>';
   }
@@ -225,9 +226,8 @@
     var k = dom.manos[1].length, sitio = (vertical ? W : W - 39 * u) - 40 * u, paso = Math.min(8.6 * u, k > 1 ? (sitio - 8 * u) / (k - 1) : 0);
     var rival = '<span class="monton">' + dom.manos[1].map(function (x, i) { return '<i style="margin-left:' + (i ? paso - 8 * u : 0) + 'px"></i>'; }).join('') + '</span><b>' + k + (k === 1 ? ' ficha' : ' fichas') + '</b>';
     var mensaje = '<div class="mensaje">' + m + '</div>', centro = '<div class="rival' + (!dom.fin && turno === 0 ? ' espera' : '') + '">' + rival + '</div>' + (vertical ? mensaje : '') + '<div class="mesa" id="mesa"></div><div class="mano' + (!dom.fin && turno === 1 ? ' espera' : '') + '" id="mano"></div>';
-    app.innerHTML = '<div class="pantalla domino' + (vertical ? ' vert' : '') + '"><div class="juegoD">' + centro + '</div>' +
-      (vertical ? '<div class="fila">' + SALIR + (accion || '<span class="b vacio"></span>') + '</div>'
-        : '<div class="panel"><div class="fila">' + SALIR + '</div>' + mensaje + '<div class="fila">' + accion + '</div></div>') + '</div>';
+    app.innerHTML = '<div class="pantalla domino' + (vertical ? ' vert' : '') + '">' + (vertical ? barra(SALIR + (accion || '<span class="b vacio"></span>')) : '') + '<div class="juegoD">' + centro + '</div>' +
+      (vertical ? '' : '<div class="panel">' + barra(SALIR, 'apilada') + barra(accion || '<span class="b vacio"></span>', 'apilada') + mensaje + '</div>') + '</div>';
     // la mano: fichas de pie, lo más grandes que quepan
     var e = document.getElementById('mano'), n = dom.manos[0].length, w = 0;
     for (var f = 1; f <= 3; f++) w = Math.max(w, Math.min(e.clientWidth / Math.ceil(n / f) - 1.2 * u, (e.clientHeight / f - 1.2 * u) / 2, 13 * u));
@@ -407,9 +407,9 @@
     document.documentElement.lang = 'es';
     var ids = Fotos.lista(), id = ids[cual = Math.max(0, Math.min(cual, ids.length - 1))];
     var pieFoto = '<div class="pie" id="pie"></div>'; // apaisada va entre los botones, para que la foto sea más grande
-    app.innerHTML = '<div class="pantalla fotos' + (vertical ? '' : ' ancha') + '"><div class="tramo"><button class="lado fotoAntes" data-a="fotoAntes"></button>' +
+    app.innerHTML = '<div class="pantalla fotos' + (vertical ? '' : ' ancha') + '"><div class="arriba">' + boton('galeria', 'cuadro', 'Todas') + (vertical ? '' : pieFoto) + (id ? botonCorazon(id) : '') + '</div><div class="tramo"><button class="lado fotoAntes" data-a="fotoAntes"></button>' +
       '<div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div><button class="lado fotoOtra" data-a="fotoOtra"></button></div>' +
-      (vertical ? pieFoto : '') + '<div class="abajo">' + boton('galeria', 'cuadro', 'Todas') + (vertical ? '' : pieFoto) + (id ? botonCorazon(id) : '') + '</div></div>';
+      (vertical ? pieFoto : '') + '</div>';
     flechas();
     if (video) { video.pause(); video = null; }
     mirando = '';
@@ -479,16 +479,16 @@
   var nativa = window.Tablet || null;
   function verAjustes() {
     var puesto = nativa && nativa.soloEsta();
-    app.innerHTML = '<div class="pantalla codigo ajustes"><b>Para la familia</b><div><p>Internet solo para esta app:<br><strong>' + (!nativa ? 'hay que instalar la app nueva' : puesto ? 'SÍ' : 'NO') + '</strong></p>' +
+    app.innerHTML = '<div class="pantalla codigo ajustes' + (vertical ? ' vert' : '') + '">' + barra(SALIR) + '<b>Para la familia</b><div><p>Internet solo para esta app:<br><strong>' + (!nativa ? 'hay que instalar la app nueva' : puesto ? 'SÍ' : 'NO') + '</strong></p>' +
       (nativa ? '<div class="fila">' + (puesto ? boton('internet', '', 'Dar internet a todas') : boton('internet', '', 'Solo esta app', 'si')) + '</div>' : '') + '</div>' +
-      '<div class="fila">' + boton('ponerCodigo', '', familia ? 'Cambiar el código' : 'Poner el código', familia ? '' : 'si') + '</div><div class="fila">' + SALIR + '</div></div>';
+      '<div class="fila">' + boton('ponerCodigo', '', familia ? 'Cambiar el código' : 'Poner el código', familia ? '' : 'si') + '</div></div>';
   }
   window.alCambiarTablet = function () { if (pantalla === 'ajustes') verAjustes(); };
   function verCodigo() {
     var t = Cifrado.LETRAS.split('').map(function (c) { return '<button data-a="letra" data-i="' + c + '">' + c + '</button>'; }).join('');
     var huecos = (tecleado + '················').slice(0, Cifrado.LARGO).replace(/(.{4})(?=.)/g, '$1 ');
-    app.innerHTML = '<div class="pantalla codigo"><b>Código de la familia</b><div class="tecleado">' + huecos + '</div><div class="estado">' + estadoCodigo + '</div><div class="teclas">' + t + '</div>' +
-      '<div class="fila">' + SALIR + boton('quitarLetra', 'atras', 'Borrar') + '</div></div>';
+    app.innerHTML = '<div class="pantalla codigo' + (vertical ? ' vert' : '') + '">' + barra(SALIR + boton('quitarLetra', 'atras', 'Borrar')) + '<b>Código de la familia</b><div class="tecleado">' + huecos + '</div><div class="estado">' + estadoCodigo + '</div><div class="teclas">' + t + '</div>' +
+      '</div>';
   }
   function letra(b) {
     if (tecleado.length >= Cifrado.LARGO) return;
