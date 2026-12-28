@@ -111,6 +111,15 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .fotos .fila .b { height: calc(var(--u) * 14); font-size: calc(var(--u) * 5.2); }
 .fotos .fila + .fila { margin-top: calc(var(--u) * 2); }
 
+/* Galería */
+.galeria .mini { position: relative; padding: 0; }
+.galeria img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.galeria em { position: absolute; left: 0; bottom: 0; font-style: normal; font-weight: 700; font-size: calc(var(--u) * 4.4); background: #C62828; color: #fff; padding: calc(var(--u) * .3) calc(var(--u) * 2); border-top-right-radius: calc(var(--u) * 2); }
+.galeria .mini svg { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 14); height: calc(var(--u) * 14); margin: calc(var(--u) * -7) 0 0 calc(var(--u) * -7); }
+.galeria circle { fill: #1E6B3A; stroke: #fff; stroke-width: 1; }
+.galeria path { fill: #fff; }
+.galeria p { font-size: calc(var(--u) * 6); font-weight: 700; }
+
 /* Código de la familia (lo pone un nieto una vez) */
 .codigo { flex-direction: column; align-items: center; justify-content: space-between; font-size: calc(var(--u) * 5); }
 .tecleado { font-size: calc(var(--u) * 6); font-weight: 700; letter-spacing: .08em; }

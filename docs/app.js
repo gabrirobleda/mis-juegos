@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 10; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 11; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -34,7 +34,7 @@
     u = Math.min(Math.min(W, H), Math.max(W, H) / 1.4) / 100;
     document.documentElement.style.setProperty('--u', u + 'px');
   }
-  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, domino: verDomino, fotos: verFotos, codigo: verCodigo })[pantalla](); }
+  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, domino: verDomino, fotos: verFotos, galeria: verGaleria, codigo: verCodigo })[pantalla](); }
   var SALIR = boton('inicio', 'salir', 'Salir', 'salir');
   function ir(p) { clearTimeout(relojD); if (video) { video.pause(); video = null; } pantalla = p; sordoHasta = Date.now() + 450; cerrarAviso(); pintar(); despierta(); }
 
@@ -181,9 +181,8 @@
     var c = pintados(dib); c[h] = color; guardar('dibujo-' + DIBUJOS[dib].id, c);
     document.querySelector('#lienzo [data-h="' + h + '"]').setAttribute('fill', color || '#FFFFFF');
   }
-  /* Rejilla de 12 miniaturas, para elegir dibujo */
-  function rejilla(cabecera, minis) {
-    var col = vertical ? 3 : 4, fil = 12 / col;
+  /* Rejilla de miniaturas, para elegir dibujo o foto */
+  function rejilla(cabecera, minis, col, fil) {
     var lado = Math.floor(Math.min((W - 4 * u) / col, (H - 18 * u) / fil) - 2 * u);
     app.innerHTML = '<div class="pantalla elegir"><div class="fila">' + cabecera + '</div><div class="rejilla">' + minis.map(function (m) {
       return '<button class="mini" data-a="' + m.a + '" data-i="' + m.i + '" aria-label="' + m.nombre + '" style="width:' + lado + 'px;height:' + lado + 'px;margin:0 ' + Math.max(0, ((W - 4 * u) / col - lado) / 2 - 1) + 'px">' + m.html + '</button>';
@@ -191,7 +190,7 @@
   }
   var hoja = 0; // página de 12 dibujos
   function verElegir() {
-    rejilla(SALIR + boton('hoja', 'mas', 'Más dibujos', 'ayudar'), DIBUJOS.map(function (d, i) { return { a: 'dibujo', i: i, nombre: d.id, html: dibujoSVG(d, pintados(i)) }; }).slice(hoja * 12, hoja * 12 + 12));
+    rejilla(SALIR + boton('hoja', 'mas', 'Más dibujos', 'ayudar'), DIBUJOS.map(function (d, i) { return { a: 'dibujo', i: i, nombre: d.id, html: dibujoSVG(d, pintados(i)) }; }).slice(hoja * 12, hoja * 12 + 12), vertical ? 3 : 4, vertical ? 4 : 3);
   }
 
   /* ---------- Dominó: toca una ficha y se coloca sola; si cabe en los dos lados, toca dónde ---------- */
@@ -287,13 +286,40 @@
     return '<button class="juego" style="background:#FFDCD2" data-a="fotos"><div class="dib"><svg viewBox="0 0 30 20"><rect x="4" y="1" width="22" height="18" rx="2" fill="#fff" stroke="#1F2430" stroke-width=".8"/><path fill="#E53935" d="M15 15.500C6.500 10 9 4.500 12.400 5c1.500.2 2.300 1.300 2.600 2.200.3-.9 1.100-2 2.600-2.200C21 4.500 23.500 10 15 15.500z"/></svg></div><div><b>Fotos</b><span>' +
       (n ? '<em>' + n + (n > 1 ? ' nuevas' : ' nueva') + '</em>' : 'de la familia') + '</span></div></button>';
   }
-  function abrirFotos() { cual = 0; entrar('fotos'); }
+  /* Galería: ocho por página, las más nuevas primero */
+  var hojaF = 0, POR_HOJA = 8, urlsMini = [];
+  function abrirFotos() { hojaF = 0; traerFotos(); entrar('galeria'); }
+  function verGaleria() {
+    document.documentElement.lang = 'es';
+    var todas = Fotos.lista(), hojas = Math.max(1, Math.ceil(todas.length / POR_HOJA));
+    hojaF = hojaF % hojas;
+    var ids = todas.slice(hojaF * POR_HOJA, (hojaF + 1) * POR_HOJA);
+    urlsMini.forEach(function (x) { URL.revokeObjectURL(x); }); urlsMini = [];
+    rejilla(SALIR + (hojas > 1 ? boton('hojaFotos', 'mas', 'Más fotos', 'ayudar') : ''), ids.map(function (id, i) {
+      return { a: 'foto', i: hojaF * POR_HOJA + i, nombre: 'foto ' + (i + 1), html: vistas.indexOf(id) < 0 ? '<em>Nueva</em>' : '' };
+    }), vertical ? 2 : 4, vertical ? 4 : 2);
+    var r = document.querySelector('.rejilla'); r.classList.add('galeria');
+    if (!ids.length) r.innerHTML = '<p>Todavía no hay fotos.</p>';
+    ids.forEach(function (id, i) {
+      var b = r.children[i];
+      Fotos.mini(id).then(function (f) {
+        if (!f || !document.body.contains(b)) return;
+        var im = document.createElement('img'), x = URL.createObjectURL(f.mini); urlsMini.push(x);
+        im.src = x; im.alt = ''; im.draggable = false; b.insertBefore(im, b.firstChild);
+        b.setAttribute('aria-label', 'De ' + f.de);
+        if (f.video) b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M9.500 7l8 5-8 5z"/></svg>');
+      }).catch(function () {});
+    });
+  }
+  function flechas() {
+    function flecha(a, t, hay) { return hay ? boton(a, '', t, a === 'fotoOtra' ? 'si' : '') : '<span class="b vacio"></span>'; }
+    return flecha('fotoAntes', 'Anterior', cual > 0) + flecha('fotoOtra', 'Siguiente', cual < Fotos.lista().length - 1);
+  }
   function verFotos() {
     document.documentElement.lang = 'es';
     var ids = Fotos.lista(), id = ids[cual = Math.max(0, Math.min(cual, ids.length - 1))];
-    function flecha(a, t, hay) { return hay ? boton(a, '', t, a === 'fotoOtra' ? 'si' : '') : '<span class="b vacio"></span>'; }
     app.innerHTML = '<div class="pantalla fotos' + (vertical ? ' vert' : '') + '"><div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div>' +
-      '<div class="panel"><div class="pie" id="pie"></div><div class="fila">' + flecha('fotoAntes', 'Anterior', cual > 0) + flecha('fotoOtra', 'Siguiente', cual < ids.length - 1) + '</div><div class="fila">' + SALIR + '</div></div></div>';
+      '<div class="panel"><div class="pie" id="pie"></div><div class="fila" id="flechas">' + flechas() + '</div><div class="fila">' + boton('galeria', 'cuadro', 'Todas las fotos') + '</div></div></div>';
     if (video) { video.pause(); video = null; }
     if (!id) return;
     Fotos.una(id).then(function (f) {
@@ -340,14 +366,22 @@
     if (p && p.catch) p.catch(function () { if (video === v && v.puesto) pararVideo('Ver vídeo'); });
   }
   function pasarFoto(n) { cual += n; sordoHasta = Date.now() + 450; verFotos(); }
-  function traerFotos() { if (familia && navigator.onLine !== false && !document.hidden) Fotos.traer(familia).catch(function () { /* sin internet: ya vendrán */ }); }
-  Fotos.alCambiar(function () { // nunca se le cambia la foto que está mirando ni el botón que está pulsando
-    if (pantalla === 'inicio' && !Object.keys(dedos).length) verInicio();
-    else if (pantalla === 'fotos' && !document.querySelector('#marco img')) verFotos();
+  var ultimaVez = 0;
+  function traerFotos() {
+    if (Date.now() - ultimaVez < 20000) return;
+    if (familia && navigator.onLine !== false && !document.hidden) { ultimaVez = Date.now(); Fotos.traer(familia).catch(function () { /* sin internet: ya vendrán */ }); }
+  }
+  function fotosCambiadas() { // nunca se le cambia la foto que está mirando ni el botón que está pulsando
+    if (Object.keys(dedos).length) { setTimeout(fotosCambiadas, 1000); return; }
+    if (pantalla === 'inicio') verInicio();
+    else if (pantalla === 'galeria') verGaleria();
     else if (pantalla === 'fotos') {
+      if (!document.querySelector('#marco img')) { verFotos(); return; }
       var i = Fotos.lista().indexOf(mirando); if (i >= 0) cual = i;
+      document.getElementById('flechas').innerHTML = flechas();
     }
-  });
+  }
+  Fotos.alCambiar(fotosCambiadas);
   /* El código se pone una sola vez, por un nieto: se mantiene pulsada la esquina de «versión» dos segundos en el inicio. */
   function verCodigo() {
     var t = Cifrado.LETRAS.split('').map(function (c) { return '<button data-a="letra" data-i="' + c + '">' + c + '</button>'; }).join('');
@@ -392,6 +426,9 @@
     hoja: function () { hoja = (hoja + 1) % Math.ceil(DIBUJOS.length / 12); ir('elegir'); },
     fotos: abrirFotos,
     video: tocarVideo,
+    galeria: function () { hojaF = Math.floor(cual / POR_HOJA); ir('galeria'); },
+    hojaFotos: function () { hojaF++; ir('galeria'); },
+    foto: function (b) { cual = +b.getAttribute('data-i'); ir('fotos'); },
     fotoAntes: function () { pasarFoto(-1); },
     fotoOtra: function () { pasarFoto(1); },
     letra: letra,
@@ -413,7 +450,7 @@
   };
   // El botón «atrás» de la tablet vuelve al inicio en vez de cerrar la app
   function entrar(p) { history.pushState({ juego: 1 }, ''); ir(p); }
-  window.addEventListener('popstate', function () { ir('inicio'); });
+  window.addEventListener('popstate', function () { ir('inicio'); traerFotos(); });
 
   /* ---------- Toques ---------- */
   var dedos = {};
@@ -518,5 +555,5 @@
   if (familia) Fotos.repasar().then(function () { if (pantalla === 'inicio' && Fotos.lista().length) verInicio(); traerFotos(); }, function () {});
   window.addEventListener('online', traerFotos);
   document.addEventListener('visibilitychange', function () { if (document.hidden) pararVideo('Ver vídeo'); traerFotos(); });
-  setInterval(traerFotos, 900000); // cada 15 min mientras esté abierta
+  setInterval(traerFotos, 120000); // cada 2 min con la pantalla encendida; el almacén gratuito permite 1000 consultas al día
 })();

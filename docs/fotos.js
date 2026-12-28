@@ -1,7 +1,7 @@
 /* Fotos y vídeos que manda la familia: se bajan cuando hay internet y se quedan guardadas en la tablet para verlas sin él. */
 var Fotos = (function () {
   var ALMACEN = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://fotos.para-mamie.workers.dev';
-  var MAXIMO = 500, VIDEOS = 40, base = null, lista = [], ocupado = null, malas = {}, avisar = function () {};
+  var MAXIMO = 500, VIDEOS = 40, base = null, lista = [], ocupado = null, malas = {}, avisada = '', avisar = function () {};
   function bd() {
     if (!base) base = new Promise(function (si, no) {
       var r = indexedDB.open('mis-juegos-fotos', 1);
@@ -67,13 +67,38 @@ var Fotos = (function () {
         }, Promise.resolve());
       }).then(aligerar);
     }).then(function () { return fin(); }, function (e) { return fin().then(function () { throw e; }); });
-    function fin() { ocupado = null; return repasar().then(function () { avisar(); }); }
+    function fin() { // solo avisa si ha cambiado algo, para no repintar la pantalla sin motivo
+      ocupado = null; return repasar().then(function () { var a = lista.join(); if (a !== avisada) { avisada = a; avisar(); } });
+    }
     return ocupado;
   }
+  /* Miniatura cuadrada: se hace la primera vez y se guarda, que abrir ocho fotos grandes a la vez es mucho para la tablet */
+  var cola = Promise.resolve();
+  function mini(id) {
+    return cola = cola.catch(function () {}).then(function () { return una(id); }).then(function (f) {
+      if (!f || f.mini) return f;
+      return new Promise(function (si, no) {
+        var u = URL.createObjectURL(f.foto), i = new Image();
+        i.onerror = function () { URL.revokeObjectURL(u); no(new Error('foto')); };
+        i.onload = function () {
+          var l = document.createElement('canvas'), n = l.width = l.height = 420, m = Math.min(i.naturalWidth, i.naturalHeight);
+          l.getContext('2d').drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 3, m, m, 0, 0, n, n); // algo más arriba del centro: las caras
+          URL.revokeObjectURL(u); l.toBlob(si, 'image/jpeg', 0.85);
+        };
+        i.src = u;
+      }).then(function (b) {
+        f.mini = b;
+        return pedir('readwrite', function (s) { // si la han borrado mientras tanto, no la resucita
+          s.getKey(id).onsuccess = function (e) { if (e.target.result) s.put(f); };
+          return {};
+        }).then(function () { return f; });
+      });
+    });
+  }
+  function una(id) { return pedir('readonly', function (s) { return s.get(id); }); }
   return {
-    traer: traer, repasar: repasar,
+    mini: mini, una: una, traer: traer, repasar: repasar,
     alCambiar: function (f) { avisar = f; },
-    lista: function () { return lista; },
-    una: function (id) { return pedir('readonly', function (s) { return s.get(id); }); }
+    lista: function () { return lista; }
   };
 })();

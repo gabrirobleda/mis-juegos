@@ -31,7 +31,7 @@ https://github.com/gabrirobleda/mis-juegos/releases/latest/download/mis-juegos.a
 
 ## Fotos de la familia (`almacen/`)
 
-Los nietos envían fotos desde una página web y la tablet las baja sola cuando hay internet (al abrir la app y cada 15 minutos). Quedan guardadas y se ven también sin conexión.
+Los nietos envían fotos desde una página web y la tablet las baja sola cuando hay internet (al abrir la app, al volver al inicio y cada 2 minutos). Quedan guardadas y se ven también sin conexión.
 
 - La página para enviar es https://fotos.para-mamie.workers.dev (sin el código no deja entrar).
 - `almacen/` es un Worker de Cloudflare con un almacén KV (plan gratuito: 1 GB). Sirve la página para enviar y guarda las fotos **cifradas**.
