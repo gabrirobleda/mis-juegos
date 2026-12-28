@@ -1,6 +1,6 @@
-/* Generador de sopas: 8×8, 5 palabras, solo hacia la derecha o hacia abajo. */
+/* Generador de sopas: 8×8, 6 palabras, solo hacia la derecha o hacia abajo. */
 var Sopa = (function () {
-  var N = 8, CUANTAS = 5;
+  var N = 8, CUANTAS = 6;
   var RELLENO = { es: 'AAAAEEEEOOOIISSRRNNLLDDTTCCMMPPUUBGVHFJZ', fr: 'EEEEEAAASSIITTNNRRUULLOODDCCMMPPVGBFHJ' };
   // Que el relleno no forme por casualidad una palabra fea
   var FEAS = /PUT[AEO]|CUL|POLLA|MIERD|CACA|CO[ÑN]O|PENE|TETA|PEDO|JODE|MERDE|BITE|CONNE|SALOPE|PIPI|NAZI|SIDA|MUERT|MORT|TUER|SEXE|SEXO|ZORRA|GORDA|VIEJA|TONTA/;
@@ -61,12 +61,17 @@ var Sopa = (function () {
   function dist(a, b) { return Math.max(Math.abs((a % N) - (b % N)), Math.abs(Math.floor(a / N) - Math.floor(b / N))); }
 
   /* ¿Qué palabra ha marcado entre las casillas a y b? Vale en los dos sentidos y
-     perdona una casilla de error en cada extremo. */
-  function acierto(s, a, b) {
+     perdona una casilla de error en cada extremo. camino: puntos [columna, fila] por donde pasó el dedo;
+     de media tiene que ir sobre la palabra, para no dar por buena la de la fila o columna de al lado. */
+  function lejos(w, camino) {
+    var deLado = w.fin - w.ini < N, eje = deLado ? 1 : 0, linea = (deLado ? Math.floor(w.ini / N) : w.ini % N) + 0.5;
+    return camino.reduce(function (t, q) { return t + Math.abs(q[eje] - linea); }, 0) / camino.length > 0.75;
+  }
+  function acierto(s, a, b, camino) {
     if (dist(a, b) < 2) return -1;
     var mejor = -1, md = 3;
     s.palabras.forEach(function (w, i) {
-      if (w.vista) return;
+      if (w.vista || (camino && lejos(w, camino))) return;
       [[a, b], [b, a]].forEach(function (q) {
         var d1 = dist(q[0], w.ini), d2 = dist(q[1], w.fin);
         if (d1 <= 1 && d2 <= 1 && d1 + d2 < md) { md = d1 + d2; mejor = i; }
@@ -74,5 +79,5 @@ var Sopa = (function () {
     });
     return mejor;
   }
-  return { N: N, nueva: nueva, acierto: acierto, dist: dist, FEAS: FEAS, veces: veces };
+  return { N: N, CUANTAS: CUANTAS, nueva: nueva, acierto: acierto, dist: dist, FEAS: FEAS, veces: veces };
 })();

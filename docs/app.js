@@ -1,32 +1,26 @@
 /* Pantallas y toques. Todo está pensado para manos temblorosas:
    - los botones funcionan aunque el dedo resbale (no se usa 'click', que se anula al moverse);
-   - no hay que arrastrar nada, ni hay tiempo, ni fallos, y todo se guarda solo. */
+   - en las sopas se desliza el dedo, con mucha tolerancia; en lo demás basta tocar;
+   - no hay tiempo ni fallos, y todo se guarda solo. */
 (function () {
   var app = document.getElementById('app'), aviso = document.getElementById('aviso');
-  var T = {
-    es: { inicio: 'Inicio', ayuda: 'Ayuda', otra: 'Otra', uno: 'Toca la primera letra de una palabra.', dos: 'Ahora toca la última letra.',
-      bien: '¡Muy bien!<br>Las has encontrado todas.', otraSopa: 'Otra sopa', cambiar: '¿Quieres cambiar de sopa?', si: 'Sí', no: 'No' },
-    fr: { inicio: 'Accueil', ayuda: 'Aide', otra: 'Autre', uno: 'Touchez la première lettre d’un mot.', dos: 'Touchez maintenant la dernière lettre.',
-      bien: 'Bravo !<br>Vous avez tout trouvé.', otraSopa: 'Une autre grille', cambiar: 'Voulez-vous changer de grille ?', si: 'Oui', no: 'Non' }
-  };
-  var MARCAS = ['#A8DDB5', '#F9C0CB', '#A9D3F5', '#FFD59A', '#D3BDF0'];
+  var MARCAS = ['#A8DDB5', '#F9C0CB', '#A9D3F5', '#FFD59A', '#D3BDF0', '#F3E58A'];
   var COLORES = ['#E53935', '#FB8C00', '#FFD83B', '#9CD65A', '#2E9E4F', '#7FD0F5', '#2467D1', '#8E4FC4', '#F79AC0', '#96602F', '#A9B0B8', '#FFFFFF'];
   var ICO = {
-    casa: '<path d="M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6"/>',
+    salir: '<path d="M13 3H4v18h9M9 12h12M16 7l5 5-5 5"/>',
     luz: '<path d="M9 18h6M10 21h4M8 15a6.500 6.500 0 1 1 8 0v3H8z"/>',
-    otra: '<path d="M20 11a8 8 0 0 0-14-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14 4l3-3M21 20v-6h-6"/>',
     atras: '<path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 12h-4"/>',
     borrar: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 4; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 5; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
 
   var pantalla = 'inicio', u = 8, W = 0, H = 0, vertical = false;
-  var sopa = null, marcada = -1, pista = null;
+  var sopa = null, trazo = null, pista = null; // trazo: { a, b } casillas donde empieza y va el dedo
   var dib = 0, tinta = 0, pasos = [];
   var sordoHasta = 0; // tras cambiar de pantalla no se escucha un momento: evita dobles toques
   var hayNueva = false;
@@ -40,8 +34,9 @@
     u = Math.min(Math.min(W, H), Math.max(W, H) / 1.4) / 100;
     document.documentElement.style.setProperty('--u', u + 'px');
   }
-  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, fotos: verFotos, puzle: verPuzle })[pantalla](); }
-  function ir(p) { pantalla = p; sordoHasta = Date.now() + 450; cerrarAviso(); pintar(); despierta(); }
+  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, domino: verDomino })[pantalla](); }
+  var SALIR = boton('inicio', 'salir', 'Salir', 'salir');
+  function ir(p) { clearTimeout(relojD); pantalla = p; sordoHasta = Date.now() + 450; cerrarAviso(); pintar(); despierta(); }
 
   /* ---------- Inicio ---------- */
   function verInicio() {
@@ -51,17 +46,17 @@
     var flor = dibujoSVG(DIBUJOS[DIBUJOS.length - 1], ['#BFE6FA', '#9CD65A', '#2E9E4F', '#2E9E4F', '#2E9E4F', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#96602F', '#96602F', '#C98B4E']);
     app.innerHTML = '<div class="pantalla inicio">' +
       '<button class="juego" style="background:#FFE9C2" data-a="es"><div class="dib">' + es + '</div><div><b>Sopa de letras</b><span>en español</span></div></button>' +
-      '<button class="juego" style="background:#D9E9FB" data-a="fr"><div class="dib">' + fr + '</div><div><b>Mots mêlés</b><span>en français</span></div></button>' +
+      '<button class="juego" style="background:#D9E9FB" data-a="fr"><div class="dib">' + fr + '</div><div><b>Sopa de letras</b><span>en francés</span></div></button>' +
       '<button class="juego" style="background:#DDF0D6" data-a="color"><div class="dib">' + flor + '</div><div><b>Colorear</b><span>Coloriage</span></div></button>' +
-      '<button class="juego" style="background:#F3E0F2" data-a="puzles"><div class="dib trozos">' + [0, 1, 2, 3].map(function (i) { return '<i style="background-image:url(fotos/gatitos.webp);background-position:' + (i % 2) * 100 + '% ' + (i > 1 ? 100 : 0) + '%"></i>'; }).join('') + '</div><div><b>Puzles</b><span>Puzzles</span></div></button><div class="version">versión ' + VERSION_VISIBLE + '</div></div>';
+      '<button class="juego" style="background:#F3E0F2" data-a="domino"><div class="dib"><svg viewBox="-.1 -.1 3.2 2.2">' + fichaSVG(0.6, 1, true, 6, 5) + fichaSVG(2, 1, false, 3, 4) + '</svg></div><div><b>Dominó</b><span>contra la máquina</span></div></button><div class="version">versión ' + VERSION_VISIBLE + '</div></div>';
     if (hayNueva) location.reload();
   }
 
   /* ---------- Sopa de letras ---------- */
   function abrirSopa(l) {
     sopa = leer('sopa-' + l, null);
-    if (!sopa || !sopa.palabras || sopa.palabras.every(function (w) { return w.vista; })) sopaNueva(l);
-    marcada = -1; pista = null;
+    if (!sopa || !sopa.palabras || sopa.palabras.length !== Sopa.CUANTAS || sopa.palabras.every(function (w) { return w.vista; })) sopaNueva(l);
+    trazo = pista = null;
     entrar('sopa');
   }
   function sopaNueva(l) {
@@ -73,7 +68,7 @@
     }
     sopa = Sopa.nueva(l, cola.pop());
     guardar('temas-' + l, cola);
-    marcada = -1; pista = null;
+    trazo = pista = null;
     guardar('sopa-' + l, sopa);
   }
   function caja(a, b, lado, m, estilo, clase) {
@@ -81,45 +76,65 @@
     return '<i class="' + (clase || '') + '" style="left:' + (c * lado + m) + 'px;top:' + (f * lado + m) + 'px;width:' + ((c2 - c + 1) * lado - 2 * m) + 'px;height:' + ((f2 - f + 1) * lado - 2 * m) + 'px;' + estilo + '"></i>';
   }
   function verSopa() {
-    var N = Sopa.N, t = T[sopa.lengua];
-    document.documentElement.lang = sopa.lengua;
+    var N = Sopa.N;
+    document.documentElement.lang = 'es';
     var borde = 0.8 * u, hueco = 4 * u;
     var lado = Math.floor((Math.min(vertical ? W - hueco : H - hueco, vertical ? H - 62 * u : W - 58 * u) - borde) / N);
     var h = '';
     sopa.palabras.forEach(function (w, i) { if (w.vista) h += caja(w.ini, w.fin, lado, lado * 0.09, 'background:' + MARCAS[i]); });
-    if (marcada >= 0) h += caja(marcada, marcada, lado, lado * 0.05, '', 'ini');
+    h += '<i class="trazo" id="trazo" hidden></i>';
     if (pista) { var w = sopa.palabras[pista.i]; h += caja(w.ini, pista.nivel > 1 ? w.fin : w.ini, lado, lado * 0.02, '', 'pista'); }
     for (var k = 0; k < N * N; k++) h += '<span style="left:' + (k % N) * lado + 'px;top:' + Math.floor(k / N) * lado + 'px;width:' + lado + 'px;height:' + lado + 'px;font-size:' + lado * 0.66 + 'px">' + sopa.letras[k] + '</span>';
     var lista = sopa.palabras.map(function (w, i) { return '<li' + (w.vista ? ' class="vista" style="background:' + MARCAS[i] + '"' : '') + '>' + w.p + '</li>'; }).join('');
-    var total = lado * N + borde, inicio = boton('inicio', 'casa', t.inicio);
+    var total = lado * N + borde, ayuda = boton('pista', 'luz', 'Ayuda', 'ayudar');
     app.innerHTML = '<div class="pantalla sopa' + (vertical ? ' vert' : '') + '"><div class="cuadro" id="cuadro" style="width:' + total + 'px;height:' + total + 'px">' + h + '</div>' +
-      '<div class="panel">' + (vertical ? '' : '<div class="fila">' + inicio + '</div>') +
-      '<div class="tema">' + PALABRAS[sopa.lengua][sopa.tema][0] + '</div><div class="ayuda">' + (marcada >= 0 ? t.dos : t.uno) + '</div>' +
-      '<ul class="lista">' + lista + '</ul><div class="fila">' + boton('pista', 'luz', t.ayuda) + boton('otra', 'otra', t.otra) + (vertical ? inicio : '') + '</div></div></div>'; // en vertical, «Inicio» abajo: lejos de las letras
+      '<div class="panel">' + (vertical ? '' : '<div class="fila">' + SALIR + '</div>') +
+      '<ul class="lista">' + lista + '</ul><div class="fila">' + ayuda + (vertical ? SALIR : '') + '</div></div></div>'; // en vertical, «Salir» abajo: lejos de las letras
+    verTrazo();
+  }
+  function punto(e) { // [columna, fila] con decimales
+    var r = document.getElementById('cuadro').getBoundingClientRect(), N = Sopa.N;
+    return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N];
   }
   function casilla(e) {
-    var r = document.getElementById('cuadro').getBoundingClientRect(), N = Sopa.N;
-    function c(v) { return Math.max(0, Math.min(N - 1, Math.floor(v * N))); }
-    return c((e.clientY - r.top) / r.height) * N + c((e.clientX - r.left) / r.width);
+    var N = Sopa.N, q = punto(e);
+    function c(v) { return Math.max(0, Math.min(N - 1, Math.floor(v))); }
+    return c(q[1]) * N + c(q[0]);
   }
-  var ultimoToque = 0;
-  function tocarLetras(a, b) { // a: donde apoya el dedo · b: donde lo levanta
-    var ahora = Date.now(), rapido = ahora - ultimoToque < 350;
-    ultimoToque = ahora;
-    if (Sopa.dist(a, b) >= 2) { // ha arrastrado: también vale
-      if (!encontrar(a, b)) { marcada = a; verSopa(); }
-      return;
-    }
-    if (marcada >= 0) {
-      if (rapido && Sopa.dist(a, marcada) <= 1) return; // rebote del dedo
-      if (encontrar(marcada, a)) return;
-    }
-    marcada = a; verSopa(); // no hay fallo: esa pasa a ser la primera letra
+  /* Deslizar: la marca sale siempre recta aunque el dedo tiemble, y si levanta el dedo a medias puede seguir desde ahí. */
+  function recta(a, b) {
+    var N = Sopa.N, f = Math.floor(a / N), c = a % N, f2 = Math.floor(b / N), c2 = b % N;
+    return Math.abs(c2 - c) >= Math.abs(f2 - f) ? f * N + c2 : f2 * N + c;
   }
-  function encontrar(a, b) {
-    var i = Sopa.acierto(sopa, a, b);
+  function verTrazo() {
+    var e = document.getElementById('trazo');
+    if (!e) return;
+    e.hidden = !trazo;
+    if (!trazo) return;
+    var N = Sopa.N, lado = parseFloat(e.nextSibling.style.width), m = lado * 0.05, z = recta(trazo.a, trazo.b), a = Math.min(trazo.a, z), b = Math.max(trazo.a, z);
+    e.style.left = (a % N) * lado + m + 'px'; e.style.top = Math.floor(a / N) * lado + m + 'px';
+    e.style.width = (b % N - a % N + 1) * lado - 2 * m + 'px'; e.style.height = (Math.floor(b / N) - Math.floor(a / N) + 1) * lado - 2 * m + 'px';
+  }
+  function empezarTrazo(c, q) {
+    var sigue = trazo && trazo.suelto && Date.now() - trazo.suelto < 1200 && Sopa.dist(c, trazo.b) <= 1;
+    trazo = { a: sigue ? trazo.a : c, propia: c, b: c, camino: sigue ? trazo.camino.concat([q]) : [q], propio: [q] };
+    verTrazo();
+    return trazo;
+  }
+  function acabarTrazo(t) {
+    if (encontrar(t.a, t.b, t.camino) || encontrar(t.a, recta(t.a, t.b), t.camino) || encontrar(t.propia, t.b, t.propio) || encontrar(t.propia, recta(t.propia, t.b), t.propio)) return;
+    t.suelto = Date.now();
+    setTimeout(function () { if (trazo === t) { trazo = null; verTrazo(); } }, 1200);
+  }
+  function seguirTrazo(t, e) {
+    var q = punto(e), p = t.camino[t.camino.length - 1];
+    if (Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) > 0.3) { t.camino.push(q); t.propio.push(q); } // parado no cuenta
+    t.b = casilla(e);
+  }
+  function encontrar(a, b, camino) {
+    var i = Sopa.acierto(sopa, a, b, camino);
     if (i < 0) return false;
-    sopa.palabras[i].vista = true; marcada = -1;
+    sopa.palabras[i].vista = true; trazo = null;
     if (pista && pista.i === i) pista = null;
     guardar('sopa-' + sopa.lengua, sopa); verSopa();
     if (sopa.palabras.every(function (w) { return w.vista; })) setTimeout(felicitar, 900);
@@ -127,13 +142,12 @@
   }
   function felicitar() {
     if (pantalla !== 'sopa' || !sopa.palabras.every(function (w) { return w.vista; })) return;
-    var t = T[sopa.lengua];
-    avisar(t.bien, boton('nueva', 'otra', t.otraSopa, 'si') + boton('inicio', 'casa', t.inicio));
+    avisar('¡Muy bien!<br>Las has encontrado todas.', boton('nueva', 'mas', 'Siguiente', 'si'));
   }
   function darPista() { // 1.ª vez: rodea la primera letra · 2.ª vez: rodea la palabra entera
     if (pista) pista.nivel = 2;
     else for (var i = 0; i < sopa.palabras.length; i++) if (!sopa.palabras[i].vista) { pista = { i: i, nivel: 1 }; break; }
-    marcada = -1; verSopa();
+    trazo = null; verSopa();
   }
 
   /* ---------- Colorear ---------- */
@@ -142,7 +156,7 @@
     document.documentElement.lang = 'es';
     var lado = Math.floor(Math.min(vertical ? W - 4 * u : H - 4 * u, vertical ? H - 62 * u : W - 58 * u));
     app.innerHTML = '<div class="pantalla color' + (vertical ? ' vert' : '') + '"><div class="lienzo" id="lienzo" style="width:' + lado + 'px;height:' + lado + 'px">' + dibujoSVG(DIBUJOS[dib], pintados(dib)) + '</div>' +
-      '<div class="panel"><div class="fila">' + boton('inicio', 'casa', 'Inicio') + boton('elegir', 'cuadro', 'Dibujos') + '</div>' +
+      '<div class="panel"><div class="fila">' + boton('elegir', 'cuadro', 'Dibujos') + '</div>' +
       '<div class="colores">' + COLORES.map(function (c, i) { return '<button data-a="tinta" data-i="' + i + '" aria-label="color ' + (i + 1) + '" style="background:' + c + '"' + (i === tinta ? ' class="elegido"' : '') + '></button>'; }).join('') + '</div>' +
       '<div class="fila">' + boton('deshacer', 'atras', 'Deshacer') + boton('borrar', 'borrar', 'Borrar') + '</div></div></div>';
   }
@@ -167,7 +181,7 @@
     var c = pintados(dib); c[h] = color; guardar('dibujo-' + DIBUJOS[dib].id, c);
     document.querySelector('#lienzo [data-h="' + h + '"]').setAttribute('fill', color || '#FFFFFF');
   }
-  /* Rejilla de 12 miniaturas, para dibujos y para fotos */
+  /* Rejilla de 12 miniaturas, para elegir dibujo */
   function rejilla(cabecera, minis) {
     var col = vertical ? 3 : 4, fil = 12 / col;
     var lado = Math.floor(Math.min((W - 4 * u) / col, (H - 18 * u) / fil) - 2 * u);
@@ -176,73 +190,91 @@
     }).join('') + '</div></div>';
   }
   function verElegir() {
-    rejilla(boton('inicio', 'casa', 'Inicio'), DIBUJOS.map(function (d, i) { return { a: 'dibujo', i: i, nombre: d.id, html: dibujoSVG(d, pintados(i)) }; }));
+    rejilla(SALIR, DIBUJOS.map(function (d, i) { return { a: 'dibujo', i: i, nombre: d.id, html: dibujoSVG(d, pintados(i)) }; }));
   }
 
-  /* ---------- Puzles: tocar una pieza y luego otra las cambia de sitio ---------- */
-  var foto = 0, hoja = 0, puz = null, cogida = -1, guia = -1; // cogida y guia son huecos
-  function verFotos() {
-    document.documentElement.lang = 'es';
-    rejilla(boton('inicio', 'casa', 'Inicio') + (FOTOS.length > 12 ? boton('hoja', 'mas', 'Más fotos') : ''), FOTOS.slice(hoja * 12, hoja * 12 + 12).map(function (f, i) {
-      return { a: 'foto', i: hoja * 12 + i, nombre: f, html: '<img src="fotos/' + f + '.webp" alt="" draggable="false">' };
-    }));
-  }
-  function claveP() { return 'puzle-' + FOTOS[foto]; }
-  function puzleNuevo(n) {
-    var o = [], i;
-    for (i = 0; i < n; i++) o.push(i);
-    do { // ninguna pieza empieza ya en su sitio
-      for (i = n - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = o[i]; o[i] = o[j]; o[j] = t; }
-    } while (o.some(function (p, h) { return p === h; }));
-    puz = { n: n, orden: o }; cogida = guia = -1;
-    guardar(claveP(), puz);
-  }
-  function hecho() { return puz.orden.every(function (p, h) { return p === h; }); }
-  function columnas() { return puz.n === 6 ? 3 : 4; }
-  function verPuzle() {
-    var n = puz.n, col = columnas(), fil = n / col, url = 'url(fotos/' + FOTOS[foto] + '.webp)';
-    var lado = Math.floor(Math.min(vertical ? W - 4 * u : H - 4 * u, vertical ? H - 62 * u : W - 58 * u) / 12) * 12;
-    var h = '';
-    for (var p = 0; p < n; p++) h += '<i data-p="' + p + '" style="width:' + lado / col + 'px;height:' + lado / fil + 'px;background-image:' + url + ';background-size:' + lado + 'px ' + lado + 'px;background-position:-' + (p % col) * lado / col + 'px -' + Math.floor(p / col) * lado / fil + 'px"></i>';
-    var inicio = boton('inicio', 'casa', 'Inicio'), fotos = boton('fotos', 'cuadro', 'Fotos');
-    app.innerHTML = '<div class="pantalla puzle' + (vertical ? ' vert' : '') + '"><div class="mesa" id="mesa" style="width:' + lado + 'px;height:' + lado + 'px">' + h + '</div>' +
-      '<div class="panel">' + (vertical ? '' : '<div class="fila">' + inicio + fotos + '</div>') + '<div class="mensaje" id="mensaje"></div>' +
-      '<div class="modelo"><img src="fotos/' + FOTOS[foto] + '.webp" alt="" draggable="false"></div><div class="fila"><span id="accion"></span>' + (vertical ? fotos + inicio : '') + '</div></div></div>';
-    colocar();
-  }
-  function colocar() { // mueve las piezas que ya están en pantalla, para que se vea adónde va cada una
-    var col = columnas(), fil = puz.n / col, fin = hecho();
-    puz.orden.forEach(function (p, h) {
-      var e = document.querySelector('#mesa [data-p="' + p + '"]');
-      e.style.left = (h % col) * 100 / col + '%'; e.style.top = Math.floor(h / col) * 100 / fil + '%';
-      e.className = (p === h ? 'bien' : '') + (h === cogida ? ' cogida' : '') + (h === guia ? ' guia' : '');
+  /* ---------- Dominó: toca una ficha y se coloca sola; si cabe en los dos lados, toca dónde ---------- */
+  var dom = null, cogida = -1, relojD = 0, topeD = 0, noticia = '';
+  var PUNTOS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+  function fichaSVG(x, y, v, a, b, clase) { // centro (x, y); v: de pie; a: arriba o izquierda. Mide 2 x 1
+    var w = v ? 1 : 2, h = v ? 2 : 1, g = 0.035;
+    var s = '<g class="ficha ' + (clase || '') + '"><rect x="' + (x - w / 2 + g) + '" y="' + (y - h / 2 + g) + '" width="' + (w - 2 * g) + '" height="' + (h - 2 * g) + '" rx=".16"/>';
+    s += v ? '<path d="M' + (x - 0.36) + ' ' + y + 'h.72"/>' : '<path d="M' + x + ' ' + (y - 0.36) + 'v.72"/>';
+    [a, b].forEach(function (n, m) {
+      var ox = v ? x - 0.5 : x - 1 + m, oy = v ? y - 1 + m : y - 0.5;
+      PUNTOS[n].forEach(function (p) {
+        var i = 0.24 + (p % 3) * 0.26, j = 0.24 + Math.floor(p / 3) * 0.26;
+        s += '<circle cx="' + (ox + (v ? i : j)) + '" cy="' + (oy + (v ? j : i)) + '" r=".095"/>';
+      });
     });
-    var m = document.getElementById('mensaje');
-    m.innerHTML = fin ? '¡Muy bien!' : cogida < 0 ? 'Toca una pieza.' : 'Ahora toca el sitio donde va.';
-    m.classList.toggle('fin', fin);
-    document.getElementById('mesa').classList.toggle('fin', fin);
-    document.getElementById('accion').innerHTML = fin ? boton('fotos', 'cuadro', 'Otro puzle', 'si') : boton('ayudaPuzle', 'luz', 'Ayuda');
+    return s + '</g>';
   }
-  function huecoPuzle(e) {
-    var r = document.getElementById('mesa').getBoundingClientRect(), col = columnas(), fil = puz.n / col;
-    function c(v, k) { return Math.max(0, Math.min(k - 1, Math.floor(v * k))); }
-    return c((e.clientY - r.top) / r.height, fil) * col + c((e.clientX - r.left) / r.width, col);
+  function abrirDomino() {
+    dom = leer('domino', null);
+    if (!dom || !dom.manos || dom.fin) dominoNuevo(0);
+    cogida = -1; noticia = ''; entrar('domino'); seguirDomino();
   }
-  function tocarPuzle(h) {
-    if (puz.orden[h] === h || h === cogida) return; // las que ya están bien no se mueven
-    if (cogida < 0) { cogida = h; colocar(); return; }
-    cambiar(cogida, h);
+  function dominoNuevo(empieza) { dom = Domino.nueva(empieza); cogida = -1; topeD = 0; noticia = ''; guardar('domino', dom); }
+  function verDomino() {
+    document.documentElement.lang = 'es';
+    var mio = dom.turno === 0 && !dom.fin, puedo = Domino.puede(dom, 0), accion = '';
+    var m = dom.fin ? '' : !mio ? noticia || 'Juega la máquina…' : cogida >= 0 ? 'Toca dónde la pones.' : puedo ? noticia + 'Te toca.' : noticia + (dom.pozo.length ? 'No tienes. Roba una.' : 'No puedes. Pasa.');
+    if (mio && !puedo) accion = dom.pozo.length ? boton('robar', 'mas', 'Robar', 'si') : boton('pasar', 'mas', 'Pasar', 'si');
+    var rival = dom.manos[1].map(function () { return '<i></i>'; }).join('');
+    var mensaje = '<div class="mensaje">' + m + '</div>', centro = '<div class="rival">' + rival + '</div>' + (vertical ? mensaje : '') + '<div class="mesa" id="mesa"></div><div class="mano" id="mano"></div>';
+    app.innerHTML = '<div class="pantalla domino' + (vertical ? ' vert' : '') + '"><div class="juegoD">' + centro + '</div>' +
+      (vertical ? '<div class="fila">' + SALIR + (accion || '<span class="b vacio"></span>') + '</div>'
+        : '<div class="panel"><div class="fila">' + SALIR + '</div>' + mensaje + '<div class="fila">' + accion + '</div></div>') + '</div>';
+    // la mano: fichas de pie, lo más grandes que quepan
+    var e = document.getElementById('mano'), n = dom.manos[0].length, w = 0;
+    for (var f = 1; f <= 3; f++) w = Math.max(w, Math.min(e.clientWidth / Math.ceil(n / f) - 1.2 * u, (e.clientHeight / f - 1.2 * u) / 2, 13 * u));
+    e.innerHTML = dom.manos[0].map(function (x, i) {
+      var vale = mio && Domino.lados(dom, x).length;
+      return '<button data-a="ficha" data-i="' + i + '" aria-label="' + x[0] + ' ' + x[1] + '" class="' + (vale ? 'vale' : mio ? 'no' : '') + (i === cogida ? ' cogida' : '') + '" style="width:' + w + 'px;height:' + 2 * w + 'px"><svg viewBox="0 0 1 2">' + fichaSVG(0.5, 1, true, x[0], x[1]) + '</svg></button>';
+    }).join('');
+    // la mesa
+    if (!dom.mesa.length) return;
+    var mesa = dom.mesa, primera = dom.primera, extra = 0;
+    e = document.getElementById('mesa');
+    if (cogida >= 0) { // huecos donde cabe la ficha elegida
+      var g = dom.manos[0][cogida], iz = mesa[0][0], de = mesa[mesa.length - 1][1];
+      mesa = [g[1] === iz ? g : [g[1], g[0]]].concat(mesa, [g[0] === de ? g : [g[1], g[0]]]); primera++; extra = 1;
+    }
+    var c = Domino.encajar(mesa, primera, e.clientWidth, e.clientHeight, 9 * u, topeD), l = c.lim, k = c.lado;
+    if (!extra) topeD = c.tope;
+    var an = l.x1 - l.x0 + 0.4, al = l.y1 - l.y0 + 0.4;
+    e.innerHTML = '<svg viewBox="' + (l.x0 - 0.2) + ' ' + (l.y0 - 0.2) + ' ' + an + ' ' + al + '" style="width:' + an * k + 'px;height:' + al * k + 'px">' + c.fichas.map(function (p, i) {
+      return fichaSVG(p.x, p.y, p.v, p.a, p.b, extra && (i === 0 || i === mesa.length - 1) ? 'hueco' : i - extra === dom.ultima ? 'ultima' : '');
+    }).join('') + '</svg>';
   }
-  function cambiar(a, b) {
-    var t = puz.orden[a]; puz.orden[a] = puz.orden[b]; puz.orden[b] = t;
-    cogida = guia = -1; sordoHasta = Date.now() + 450;
-    guardar(claveP(), hecho() ? null : puz);
-    colocar();
+  function seguirDomino() { // después de cada jugada
+    guardar('domino', dom); verDomino();
+    clearTimeout(relojD);
+    if (dom.fin) relojD = setTimeout(finDomino, 1300);
+    else if (dom.turno === 1) relojD = setTimeout(function () {
+      var que = Domino.maquina(dom);
+      noticia = que === 'roba' ? 'La máquina roba.' : que === 'pasa' ? 'La máquina pasa. ' : '';
+      seguirDomino();
+    }, 1500);
   }
-  function ayudaPuzle() { // 1.ª vez: enseña la pieza y su sitio · 2.ª vez: la coloca
-    if (guia >= 0 && cogida >= 0) { cambiar(cogida, guia); return; }
-    if (cogida < 0) for (var h = 0; h < puz.n; h++) if (puz.orden[h] !== h) { cogida = h; break; }
-    guia = puz.orden[cogida]; colocar();
+  function finDomino() {
+    avisar((dom.cerrado ? 'Nadie puede seguir.<br>' : dom.fin === 'gana' ? '¡Muy bien!<br>' : '') + { gana: 'Has ganado.', pierde: 'Ha ganado la máquina.', empate: 'Empate.' }[dom.fin], boton('otroDomino', 'mas', 'Siguiente', 'si'));
+  }
+  function tocarFicha(b) {
+    var i = +b.getAttribute('data-i');
+    if (dom.fin || dom.turno !== 0) return;
+    var l = Domino.lados(dom, dom.manos[0][i]);
+    if (!l.length) return;
+    if (l.length === 1) ponerFicha(i, l[0]);
+    else { cogida = i; verDomino(); }
+  }
+  function ponerFicha(i, lado) { Domino.poner(dom, 0, i, lado); cogida = -1; noticia = ''; seguirDomino(); }
+  function tocarMesa(e) { // vale tocar en cualquier parte: elige el hueco más cercano
+    var q = [].map.call(document.querySelectorAll('#mesa .hueco'), function (h) {
+      var r = h.getBoundingClientRect(), x = e.clientX - (r.left + r.right) / 2, y = e.clientY - (r.top + r.bottom) / 2;
+      return x * x + y * y;
+    });
+    if (cogida >= 0 && q.length === 2) ponerFicha(cogida, q[0] < q[1] ? 'i' : 'd');
   }
 
   /* ---------- Avisos ---------- */
@@ -259,21 +291,14 @@
     color: function () { entrar('elegir'); },
     inicio: function () { history.back(); },
     pista: darPista,
-    otra: function () { var t = T[sopa.lengua]; avisar(t.cambiar, boton('nueva', '', t.si) + boton('cerrar', '', t.no)); },
     nueva: function () { sopaNueva(sopa.lengua); ir('sopa'); },
     cerrar: function () { cerrarAviso(); sordoHasta = Date.now() + 300; },
     elegir: function () { ir('elegir'); },
-    puzles: function () { entrar('fotos'); },
-    fotos: function () { ir('fotos'); },
-    hoja: function () { hoja = (hoja + 1) % Math.ceil(FOTOS.length / 12); ir('fotos'); },
-    foto: function (b) {
-      foto = +b.getAttribute('data-i'); puz = leer(claveP(), null); cogida = guia = -1;
-      if (puz) ir('puzle'); // estaba a medias: sigue donde lo dejó
-      else avisar('¿Cuántas piezas?', boton('piezas6', '', '6 piezas') + boton('piezas12', '', '12 piezas'));
-    },
-    piezas6: function () { puzleNuevo(6); ir('puzle'); },
-    piezas12: function () { puzleNuevo(12); ir('puzle'); },
-    ayudaPuzle: ayudaPuzle,
+    domino: abrirDomino,
+    ficha: tocarFicha,
+    robar: function () { Domino.robar(dom, 0); noticia = ''; sordoHasta = Date.now() + 450; seguirDomino(); },
+    pasar: function () { dom.turno = 1; noticia = ''; seguirDomino(); },
+    otroDomino: function () { dominoNuevo(1 - dom.empieza); ir('domino'); seguirDomino(); },
     dibujo: function (b) { dib = +b.getAttribute('data-i'); pasos = []; ir('color'); },
     tinta: function (b) {
       tinta = +b.getAttribute('data-i');
@@ -300,22 +325,28 @@
     var b = e.target.closest('[data-a]');
     if (b) { b.classList.add('pulsado'); dedos[e.pointerId] = { b: b }; return; }
     if (!aviso.hidden) return;
-    if (pantalla === 'sopa' && e.target.closest('#cuadro')) dedos[e.pointerId] = { casilla: casilla(e) };
-    if (pantalla === 'puzle' && e.target.closest('#mesa')) dedos[e.pointerId] = { hueco: huecoPuzle(e), x: e.clientX, y: e.clientY };
+    if (pantalla === 'sopa' && e.target.closest('#cuadro')) dedos[e.pointerId] = { trazo: empezarTrazo(casilla(e), punto(e)) };
+    if (pantalla === 'domino' && e.target.closest('#mesa')) tocarMesa(e);
     if (pantalla === 'color' && e.target.closest('#lienzo')) tocarDibujo(e);
   });
+  document.addEventListener('pointermove', function (e) {
+    var d = dedos[e.pointerId];
+    if (!d || !d.trazo || pantalla !== 'sopa' || !aviso.hidden) return;
+    var antes = d.trazo.b;
+    seguirTrazo(d.trazo, e);
+    if (d.trazo.b !== antes) { trazo = d.trazo; verTrazo(); }
+  });
+  function soltarTrazo(e, d) {
+    if (pantalla !== 'sopa' || !aviso.hidden) return;
+    seguirTrazo(d.trazo, e); acabarTrazo(d.trazo);
+  }
   document.addEventListener('pointerup', function (e) {
     var d = dedos[e.pointerId]; delete dedos[e.pointerId];
     if (!d) return;
     if (d.b) {
       d.b.classList.remove('pulsado');
       if (document.body.contains(d.b) && Date.now() >= sordoHasta && cerca(e, d.b)) HACER[d.b.getAttribute('data-a')](d.b);
-    } else if (d.hueco !== undefined) {
-      if (pantalla !== 'puzle' || !aviso.hidden || Date.now() < sordoHasta) return;
-      tocarPuzle(d.hueco);
-      // si ha arrastrado la pieza de verdad (no un temblor), también vale
-      if (cogida === d.hueco && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 16 * u) tocarPuzle(huecoPuzle(e));
-    } else if (pantalla === 'sopa' && aviso.hidden && Date.now() >= sordoHasta) tocarLetras(d.casilla, casilla(e));
+    } else soltarTrazo(e, d);
   });
   // Quita la barra de la dirección pasando a pantalla completa. El navegador solo lo permite en 'touchend' (en 'pointerup'
   // aún no), y se escucha en lo tocado, no en document, porque el botón puede haber desaparecido ya al cambiar de pantalla.
@@ -331,6 +362,7 @@
   document.addEventListener('pointercancel', function (e) {
     var d = dedos[e.pointerId]; delete dedos[e.pointerId];
     if (d && d.b) d.b.classList.remove('pulsado');
+    else if (d) acabarTrazo(d.trazo);
   });
   document.addEventListener('click', function (e) { // teclado o lector de pantalla
     var b = e.detail === 0 && e.target.closest('[data-a]');
