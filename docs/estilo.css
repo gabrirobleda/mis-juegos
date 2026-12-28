@@ -67,8 +67,10 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 /* Dominó */
 .domino { align-items: stretch; }
 .juegoD { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.rival { display: flex; justify-content: center; height: calc(var(--u) * 7); flex: none; }
-.rival i { flex: 0 1 calc(var(--u) * 3.5); margin: 0 calc(var(--u) * .4); background: #3B4A6B; border-radius: calc(var(--u) * .7); }
+.rival { display: flex; justify-content: center; align-items: center; height: calc(var(--u) * 13); flex: none; }
+.monton { display: flex; min-width: 0; max-width: calc(var(--u) * 58); padding-right: calc(var(--u) * 4.4); }
+.monton i { flex: 0 1 auto; width: calc(var(--u) * 6); height: calc(var(--u) * 12); margin-right: calc(var(--u) * -3); background: #3B4A6B; border: calc(var(--u) * .45) solid #C5D0EA; border-radius: calc(var(--u) * 1); }
+.rival b { font-size: calc(var(--u) * 6.4); white-space: nowrap; }
 .mesa { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin: calc(var(--u) * 1.5) 0; background: #CFE6D2;
   border-radius: calc(var(--u) * 2.5); overflow: hidden; }
 .mesa svg, .mano svg { display: block; flex: none; }
@@ -96,6 +98,11 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .fotos { align-items: stretch; }
 .marco { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
 .marco img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+.marco video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #FBF4E4; }
+.ver { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: calc(var(--u) * 46); height: calc(var(--u) * 40);
+  background: #1E6B3A; color: #fff; border: calc(var(--u) * .8) solid #fff; border-radius: calc(var(--u) * 5); font-size: calc(var(--u) * 6); font-weight: 700; }
+.ver svg { width: calc(var(--u) * 20); height: calc(var(--u) * 20); fill: #fff; }
+.marco.pulsado .ver { background: #2E9E4F; }
 .marco p { font-size: calc(var(--u) * 6); font-weight: 700; }
 .pie { flex: 1; display: flex; flex-direction: column; justify-content: center; overflow: hidden; overflow-wrap: break-word; }
 .pie b { font-size: calc(var(--u) * 6.4); line-height: 1.15; }

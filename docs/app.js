@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 7; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 8; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -36,7 +36,7 @@
   }
   function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, domino: verDomino, fotos: verFotos, codigo: verCodigo })[pantalla](); }
   var SALIR = boton('inicio', 'salir', 'Salir', 'salir');
-  function ir(p) { clearTimeout(relojD); pantalla = p; sordoHasta = Date.now() + 450; cerrarAviso(); pintar(); despierta(); }
+  function ir(p) { clearTimeout(relojD); if (video) { video.pause(); video = null; } pantalla = p; sordoHasta = Date.now() + 450; cerrarAviso(); pintar(); despierta(); }
 
   /* ---------- Inicio ---------- */
   function verInicio() {
@@ -221,7 +221,7 @@
     var mio = dom.turno === 0 && !dom.fin, puedo = Domino.puede(dom, 0), accion = '';
     var m = dom.fin ? '' : !mio ? noticia || 'Juega la máquina…' : cogida >= 0 ? 'Toca dónde la pones.' : puedo ? noticia + 'Te toca.' : noticia + (dom.pozo.length ? 'No tienes. Roba una.' : 'No puedes. Pasa.');
     if (mio && !puedo) accion = dom.pozo.length ? boton('robar', 'mas', 'Robar', 'si') : boton('pasar', 'mas', 'Pasar', 'si');
-    var rival = dom.manos[1].map(function () { return '<i></i>'; }).join('');
+    var k = dom.manos[1].length, rival = '<span class="monton">' + dom.manos[1].map(function () { return '<i></i>'; }).join('') + '</span><b>' + k + (k === 1 ? ' ficha' : ' fichas') + '</b>';
     var mensaje = '<div class="mensaje">' + m + '</div>', centro = '<div class="rival">' + rival + '</div>' + (vertical ? mensaje : '') + '<div class="mesa" id="mesa"></div><div class="mano" id="mano"></div>';
     app.innerHTML = '<div class="pantalla domino' + (vertical ? ' vert' : '') + '"><div class="juegoD">' + centro + '</div>' +
       (vertical ? '<div class="fila">' + SALIR + (accion || '<span class="b vacio"></span>') + '</div>'
@@ -294,6 +294,7 @@
     function flecha(a, t, hay) { return hay ? boton(a, '', t, a === 'fotoOtra' ? 'si' : '') : '<span class="b vacio"></span>'; }
     app.innerHTML = '<div class="pantalla fotos' + (vertical ? ' vert' : '') + '"><div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div>' +
       '<div class="panel"><div class="pie" id="pie"></div><div class="fila">' + flecha('fotoAntes', 'Anterior', cual > 0) + flecha('fotoOtra', 'Siguiente', cual < ids.length - 1) + '</div><div class="fila">' + SALIR + '</div></div></div>';
+    if (video) { video.pause(); video = null; }
     if (!id) return;
     Fotos.una(id).then(function (f) {
       if (pantalla !== 'fotos' || Fotos.lista()[cual] !== id || !f) return;
@@ -302,6 +303,7 @@
       urlFoto = URL.createObjectURL(f.foto);
       var i = document.createElement('img'), m = document.getElementById('marco'), b = document.createElement('b'), t = document.createElement('span'), pie = document.getElementById('pie');
       i.src = urlFoto; i.alt = ''; i.draggable = false; m.textContent = ''; m.appendChild(i);
+      if (f.video) ponerVideo(m, f.video);
       b.textContent = 'De ' + f.de; t.textContent = f.texto || ''; // textContent: lo escribe otra persona
       pie.textContent = ''; pie.appendChild(b); pie.appendChild(t);
       if (vistas.indexOf(id) < 0) {
@@ -309,6 +311,33 @@
         guardar('fotos-vistas', vistas);
       }
     }).catch(function () {});
+  }
+  /* Vídeos: se ve la portada con un botón enorme encima; al tocar en cualquier parte se reproduce o se para */
+  var video = null, urlVideo = '';
+  function ponerVideo(m, blob) {
+    if (urlVideo) URL.revokeObjectURL(urlVideo);
+    urlVideo = URL.createObjectURL(blob);
+    var v = video = document.createElement('video');
+    v.poster = urlFoto; v.preload = 'none'; v.setAttribute('playsinline', ''); v.hidden = true;
+    m.setAttribute('data-a', 'video');
+    m.appendChild(v);
+    m.insertAdjacentHTML('beforeend', '<div class="ver" id="ver"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>Ver vídeo</span></div>');
+    v.onended = function () { pararVideo('Ver otra vez'); };
+    v.onerror = function () { if (video === v) pararVideo('Ver vídeo'); };
+  }
+  function pararVideo(t) {
+    if (!video) return;
+    video.pause(); video.hidden = true; video.puesto = false;
+    var b = document.getElementById('ver'); if (b) { b.hidden = false; b.lastChild.textContent = t; }
+  }
+  function tocarVideo() {
+    if (!video) return;
+    if (video.puesto) { pararVideo('Ver vídeo'); return; }
+    sordoHasta = Date.now() + 1200; // un segundo toque del temblor no lo para
+    video.puesto = true; video.hidden = false; video.src = urlVideo; // desde el principio
+    document.getElementById('ver').hidden = true;
+    var v = video, p = v.play();
+    if (p && p.catch) p.catch(function () { if (video === v && v.puesto) pararVideo('Ver vídeo'); });
   }
   function pasarFoto(n) { cual += n; sordoHasta = Date.now() + 450; verFotos(); }
   function traerFotos() { if (familia && navigator.onLine !== false && !document.hidden) Fotos.traer(familia).catch(function () { /* sin internet: ya vendrán */ }); }
@@ -362,6 +391,7 @@
     elegir: function () { ir('elegir'); },
     hoja: function () { hoja = (hoja + 1) % Math.ceil(DIBUJOS.length / 12); ir('elegir'); },
     fotos: abrirFotos,
+    video: tocarVideo,
     fotoAntes: function () { pasarFoto(-1); },
     fotoOtra: function () { pasarFoto(1); },
     letra: letra,
@@ -479,6 +509,6 @@
   pintar();
   if (familia) Fotos.repasar().then(function () { if (pantalla === 'inicio' && Fotos.lista().length) verInicio(); traerFotos(); }, function () {});
   window.addEventListener('online', traerFotos);
-  document.addEventListener('visibilitychange', traerFotos);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pararVideo('Ver vídeo'); traerFotos(); });
   setInterval(traerFotos, 900000); // cada 15 min mientras esté abierta
 })();

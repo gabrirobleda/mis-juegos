@@ -24,7 +24,8 @@ var Cifrado = (function () {
     var p = new Uint8Array(paquete);
     return llave(clave, 'decrypt').then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.subarray(0, 12) }, k, p.subarray(12)); }).then(function (t) {
       var n = new DataView(t).getUint32(0);
-      return { datos: JSON.parse(new TextDecoder().decode(new Uint8Array(t, 4, n))), foto: new Blob([new Uint8Array(t, 4 + n)], { type: 'image/jpeg' }) };
+      var datos = JSON.parse(new TextDecoder().decode(new Uint8Array(t, 4, n)));
+      return { datos: datos, foto: new Blob([new Uint8Array(t, 4 + n)], { type: datos.tipo || 'image/jpeg' }) };
     });
   }
   return { LETRAS: LETRAS, LARGO: LARGO, limpiar: limpiar, abrir: abrir, cifrar: cifrar, descifrar: descifrar };

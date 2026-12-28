@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FBF4E4">
-<title>Fotos para la abuela</title>
+<title>Para Mamie</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="familia.css">
 </head>
 <body>
 <main>
-<h1>Fotos para la abuela</h1>
+<h1>Para Mamie</h1>
 <form id="entrar" hidden>
   <label>Código de la familia<input id="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   <button class="si">Entrar</button>
@@ -19,8 +19,9 @@
 <div id="dentro" hidden>
   <form id="enviar">
     <label>Tu nombre<input id="de" maxlength="24" autocomplete="given-name" required></label>
-    <label class="elegir">Elegir fotos<input id="archivos" type="file" accept="image/*" multiple></label>
+    <label class="elegir">Elegir fotos o un vídeo<input id="archivos" type="file" accept="image/*,video/*" multiple></label>
     <div id="vista"></div>
+    <video id="video" playsinline preload="auto" hidden></video>
     <label>Mensaje (opcional)<input id="texto" maxlength="80" autocomplete="off"></label>
     <button class="si" id="boton" disabled>Enviar</button>
   </form>
