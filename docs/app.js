@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 17; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 18; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -385,14 +385,13 @@
   }
   function darCorazon(b) {
     var id = mirando; if (!id) return;
-    if (corazones[id]) delete corazones[id]; else corazones[id] = 1;
-    guardar('corazones', corazones); apuntar(id);
-    sordoHasta = Date.now() + 1000; // el segundo toque del temblor no lo quita
-    b.insertAdjacentHTML('afterend', botonCorazon(id)); b.parentNode.removeChild(b);
-    if (corazones[id]) {
-      var m = document.getElementById('marco'), viejo = m.querySelector('.latido'); if (viejo) m.removeChild(viejo);
-      m.insertAdjacentHTML('beforeend', '<svg class="latido" viewBox="0 0 24 24">' + CORAZON + '</svg>');
+    if (!corazones[id]) { // una vez puesto no se puede quitar: si lo vuelve a tocar, solo late otra vez
+      corazones[id] = 1; guardar('corazones', corazones); apuntar(id);
+      b.insertAdjacentHTML('afterend', botonCorazon(id)); b.parentNode.removeChild(b);
     }
+    sordoHasta = Date.now() + 1000;
+    var m = document.getElementById('marco'), viejo = m.querySelector('.latido'); if (viejo) m.removeChild(viejo);
+    m.insertAdjacentHTML('beforeend', '<svg class="latido" viewBox="0 0 24 24">' + CORAZON + '</svg>');
   }
   function flechas() { // a los lados de la foto, de arriba abajo; si no hay más, queda el hueco y la foto no se mueve
     function flecha(a, t, punta, hay) {

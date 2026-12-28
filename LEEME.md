@@ -63,3 +63,5 @@ En la mano de Mamie, las fichas que no puede poner llevan una X roja; las que s�
 ## Botones de control (versión 17)
 
 Siempre arriba y grandes (`barra()` en `app.js`): abajo Mamie les da sin querer con la mano. En vertical, una barra a todo lo ancho; con la tablet tumbada, arriba a la derecha. No volver a poner ninguno abajo.
+
+El corazón, una vez puesto, no se puede quitar (versión 18).
