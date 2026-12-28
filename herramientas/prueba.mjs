@@ -44,6 +44,7 @@ for (let k = 0; k < 3000; k++) {
     const e = Domino.encajar(d.mesa, d.primera, 96, 75, 9, tope); tope = e.tope;
     menor = Math.min(menor, e.lado); larga = Math.max(larga, d.mesa.length);
     const c = e.fichas.map((p) => ({ ...p, w: p.v ? 0.5 : 1, h: p.v ? 1 : 0.5 }));
+    d.mesa.forEach((f, i) => { if (f[0] === f[1]) [i - 1, i + 1].forEach((j) => c[j] && assert.notEqual(c[i].v, c[j].v, 'doble sin cruzar')); });
     c.forEach((p, i) => { for (let j = 0; j < i; j++) { const q = c[j]; assert(Math.abs(p.x - q.x) >= p.w + q.w - 1e-6 || Math.abs(p.y - q.y) >= p.h + q.h - 1e-6, 'se montan'); } });
   }
   fines[d.fin + (d.cerrado ? ' cerrado' : '')] = (fines[d.fin + (d.cerrado ? ' cerrado' : '')] || 0) + 1;

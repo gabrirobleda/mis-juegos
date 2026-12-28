@@ -85,6 +85,10 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .mano .cogida rect, .mano .pulsado rect, .ficha.ultima rect { fill: #FFE08A; }
 .ficha.hueco { animation: late 1.6s ease-in-out infinite; }
 .ficha.hueco rect { fill: #FFC93C; stroke: #D0021B; stroke-width: .09; }
+.vuelo { position: fixed; z-index: 5; pointer-events: none; }
+.vuelo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ficha.cae rect { animation: cae .55s ease-in-out 4; }
+@keyframes cae { 0%, 100% { fill: #FFE08A; stroke: #1F2430; stroke-width: .05; } 50% { fill: #FFB300; stroke: #D0021B; stroke-width: .12; } }
 .mensaje { font-size: calc(var(--u) * 5.4); font-weight: 700; line-height: 1.2; }
 .domino .panel { flex: none; width: calc(var(--u) * 34); justify-content: space-between; }
 .vert.domino, .vert.fotos { flex-direction: column; }

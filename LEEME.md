@@ -47,3 +47,7 @@ Publicar un cambio del almacén (desde `almacen/`): `npx wrangler@4 deploy`. Pro
 - Al ver una foto o tocar «Me gusta», la tablet lo apunta y lo manda en cuanto hay internet (`POST /api/estado/<id>`). La página de la familia enseña «Sin ver todavía», «✓ Vista» o «❤️ Le gusta».
 - La esquina de «versión» abre «Para la familia»: poner o cambiar el código, y dejar internet solo para esta app. Dos segundos si no hay código; cuatro si ya está puesto.
 - El corte de internet es de la app de Android 1.1 o posterior (`Bloqueo.java`): una VPN local que no lleva a ningún sitio y de la que solo se libra esta app. Se vuelve a poner al encender (`AlEncender.java`). Con ella puesta no se actualizan las demás apps, y para un wifi con página de entrada hay que quitarla un momento.
+
+## Dominó: cómo se coloca
+
+Las dobles van siempre cruzadas a sus dos vecinas, también en las esquinas (lo comprueba `prueba.mjs`). Cada ficha viaja 1,1 s desde la mano o el montón, suena al llegar y parpadea. La máquina espera 2,2 s: Mamie necesita ver qué ha pasado.

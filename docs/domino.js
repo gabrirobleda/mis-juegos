@@ -48,17 +48,20 @@ var Domino = (function () {
     var r = [], f = mesa[primera], doble = f[0] === f[1];
     r[primera] = { x: 0, y: 0, v: doble, a: f[0], b: f[1] };
     function brazo(n, paso) {
-      var x = paso * (doble ? 0.5 : 1), y = 0, dir = paso, giro = 0;
+      var x = paso * (doble ? 0.5 : 1), y = 0, dir = paso, baja = 0, antes = doble; // baja: lo que lleva de esquina
       for (; n >= 0 && n < mesa.length; n += paso) {
         var g = mesa[n], dentro = paso > 0 ? g[0] : g[1], fuera = paso > 0 ? g[1] : g[0], d2 = g[0] === g[1], largo = d2 ? 1 : 2;
-        if (!giro && dir * x + largo > tope) giro = 1;
-        if (giro) { // dos fichas de pie para doblar la esquina
-          r[n] = { x: x + dir * 0.5, y: y + paso * (giro === 1 ? 0.5 : 2.5), v: true, a: paso > 0 ? dentro : fuera, b: paso > 0 ? fuera : dentro };
-          if (++giro === 3) { giro = 0; y += 3 * paso; dir = -dir; }
+        // las dobles van siempre cruzadas a sus dos vecinas: ni se empieza ni se acaba una esquina junto a una doble
+        if (baja > 3 && !antes && !d2) { y += paso * (baja - 0.5); dir = -dir; baja = 0; }
+        else if (!baja && !antes && !d2 && dir * x + largo > tope) baja = -0.5;
+        if (baja) {
+          r[n] = { x: x + dir * 0.5, y: y + paso * (baja + largo / 2), v: !d2, a: paso > 0 ? dentro : fuera, b: paso > 0 ? fuera : dentro };
+          baja += largo;
         } else {
           r[n] = { x: x + dir * largo / 2, y: y, v: d2, a: dir > 0 ? dentro : fuera, b: dir > 0 ? fuera : dentro };
           x += dir * largo;
         }
+        antes = d2;
       }
     }
     brazo(primera + 1, 1); brazo(primera - 1, -1);

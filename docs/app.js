@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 12; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 13; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -247,28 +247,75 @@
       return fichaSVG(p.x, p.y, p.v, p.a, p.b, extra && (i === 0 || i === mesa.length - 1) ? 'hueco' : i - extra === dom.ultima ? 'ultima' : '');
     }).join('') + '</svg>';
   }
-  function seguirDomino() { // después de cada jugada
-    guardar('domino', dom); verDomino();
-    clearTimeout(relojD);
-    if (dom.fin) relojD = setTimeout(finDomino, 1300);
+  /* Sonido de ficha contra la madera, hecho al momento: no hay archivos que descargar */
+  var audio = null;
+  function clac(fuerte) {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      var t = audio.currentTime, n = audio.createBufferSource(), m = audio.createBuffer(1, audio.sampleRate * 0.05, audio.sampleRate), d = m.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
+      var g = audio.createGain(); g.gain.value = fuerte ? 0.7 : 0.25; n.buffer = m; n.connect(g); g.connect(audio.destination); n.start(t);
+      [[620, 0.09], [1450, 0.045]].forEach(function (k) {
+        var o = audio.createOscillator(), v = audio.createGain();
+        o.frequency.setValueAtTime(k[0], t); o.frequency.exponentialRampToValueAtTime(k[0] * 0.7, t + k[1]);
+        v.gain.setValueAtTime(fuerte ? 0.5 : 0.2, t); v.gain.exponentialRampToValueAtTime(0.001, t + k[1]);
+        o.connect(v); v.connect(audio.destination); o.start(t); o.stop(t + k[1]);
+      });
+    } catch (e) { /* sin sonido se juega igual */ }
+  }
+  /* La ficha viaja despacio desde donde estaba hasta su sitio, suena al llegar y se queda latiendo */
+  var volando = false, VUELO = 1100;
+  function volar(desde, luego) {
+    var s = document.querySelector('#mesa .ultima'), mesa = document.getElementById('mesa');
+    if (!s || !desde) { clac(true); luego(); return; }
+    var r = s.getBoundingClientRect(), c = document.createElement('div');
+    var p = Domino.encajar(dom.mesa, dom.primera, mesa.clientWidth, mesa.clientHeight, 9 * u, topeD).fichas[dom.ultima];
+    c.className = 'vuelo'; c.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+    c.innerHTML = '<svg viewBox="' + (p.v ? '0 0 1 2' : '0 0 2 1') + '">' + fichaSVG(p.v ? 0.5 : 1, p.v ? 1 : 0.5, p.v, p.a, p.b, 'ultima') + '</svg>';
+    var giro = p.v ? 0 : -90, grande = desde.height / Math.max(r.width, r.height);
+    c.style.transform = 'translate(' + (desde.left + desde.width / 2 - r.left - r.width / 2) + 'px,' + (desde.top + desde.height / 2 - r.top - r.height / 2) + 'px) rotate(' + giro + 'deg) scale(' + grande + ')';
+    s.style.opacity = 0; app.appendChild(c); volando = true;
+    c.getBoundingClientRect(); // para que arranque desde ahí
+    c.style.transition = 'transform ' + VUELO + 'ms cubic-bezier(.4,0,.3,1)'; c.style.transform = 'none';
+    function llega() { // al acabar de verdad el movimiento: en una tablet lenta puede arrancar tarde
+      clearTimeout(relojD); c.removeEventListener('transitionend', llega);
+      if (!document.body.contains(c)) return; // se ha ido a otra pantalla
+      volando = false; clac(true);
+      c.parentNode.removeChild(c);
+      s.style.opacity = ''; s.setAttribute('class', 'ficha ultima cae'); luego();
+    }
+    c.addEventListener('transitionend', llega);
+    relojD = setTimeout(function () { if (document.body.contains(c)) llega(); else { volando = false; if (pantalla === 'domino') luego(); } }, VUELO + 1500); // por si no avisa
+  }
+  function seguirDomino(desde) { // después de cada jugada; desde: de dónde sale la ficha recién puesta
+    guardar('domino', dom); clearTimeout(relojD); volando = false; verDomino();
+    if (desde) volar(desde, turnoDomino); else turnoDomino();
+  }
+  function turnoDomino() {
+    if (dom.fin) relojD = setTimeout(finDomino, 2200);
     else if (dom.turno === 1) relojD = setTimeout(function () {
-      var que = Domino.maquina(dom);
+      var m = document.querySelector('.monton i:last-child'), r = m && m.getBoundingClientRect(), que = Domino.maquina(dom);
       noticia = que === 'roba' ? 'La máquina roba.' : que === 'pasa' ? 'La máquina pasa. ' : '';
-      seguirDomino();
-    }, 1500);
+      if (que === 'roba') clac(false);
+      seguirDomino(que === 'pone' ? r : null);
+    }, 2200);
   }
   function finDomino() {
     avisar((dom.cerrado ? 'Nadie puede seguir.<br>' : dom.fin === 'gana' ? '¡Muy bien!<br>' : '') + { gana: 'Has ganado.', pierde: 'Ha ganado la máquina.', empate: 'Empate.' }[dom.fin], boton('otroDomino', 'mas', 'Siguiente', 'si'));
   }
   function tocarFicha(b) {
     var i = +b.getAttribute('data-i');
-    if (dom.fin || dom.turno !== 0) return;
+    if (dom.fin || dom.turno !== 0 || volando) return;
     var l = Domino.lados(dom, dom.manos[0][i]);
     if (!l.length) return;
     if (l.length === 1) ponerFicha(i, l[0]);
     else { cogida = i; verDomino(); }
   }
-  function ponerFicha(i, lado) { Domino.poner(dom, 0, i, lado); cogida = -1; noticia = ''; seguirDomino(); }
+  function ponerFicha(i, lado) {
+    var r = document.querySelector('#mano [data-i="' + i + '"]').getBoundingClientRect(); // antes de repintar
+    Domino.poner(dom, 0, i, lado); cogida = -1; noticia = ''; seguirDomino(r);
+  }
   function tocarMesa(e) { // vale tocar en cualquier parte: elige el hueco más cercano
     var q = [].map.call(document.querySelectorAll('#mesa .hueco'), function (h) {
       var r = h.getBoundingClientRect(), x = e.clientX - (r.left + r.right) / 2, y = e.clientY - (r.top + r.bottom) / 2;
@@ -482,8 +529,8 @@
     quitarLetra: function () { tecleado = tecleado.slice(0, -1); estadoCodigo = ''; verCodigo(); },
     domino: abrirDomino,
     ficha: tocarFicha,
-    robar: function () { Domino.robar(dom, 0); noticia = ''; sordoHasta = Date.now() + 450; seguirDomino(); },
-    pasar: function () { dom.turno = 1; noticia = ''; seguirDomino(); },
+    robar: function () { if (volando) return; clac(false); Domino.robar(dom, 0); noticia = ''; sordoHasta = Date.now() + 450; seguirDomino(); },
+    pasar: function () { if (volando) return; dom.turno = 1; noticia = ''; seguirDomino(); },
     otroDomino: function () { dominoNuevo(1 - dom.empieza); ir('domino'); seguirDomino(); },
     dibujo: function (b) { dib = +b.getAttribute('data-i'); pasos = []; ir('color'); },
     tinta: function (b) {
