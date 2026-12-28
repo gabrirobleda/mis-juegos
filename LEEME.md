@@ -33,6 +33,7 @@ https://github.com/gabrirobleda/mis-juegos/releases/latest/download/mis-juegos.a
 
 Los nietos envían fotos desde una página web y la tablet las baja sola cuando hay internet (al abrir la app y cada 15 minutos). Quedan guardadas y se ven también sin conexión.
 
+- La página para enviar es https://fotos.para-mamie.workers.dev (sin el código no deja entrar).
 - `almacen/` es un Worker de Cloudflare con un almacén KV (plan gratuito: 1 GB). Sirve la página para enviar y guarda las fotos **cifradas**.
 - Vídeos: hasta un minuto y de uno en uno. La página los regraba en pequeño (854 px, unos 10 MB por minuto) mientras se reproducen, en WebM si el móvil sabe y si no en MP4. En el almacén duran 60 días; la tablet guarda los 40 últimos y de los demás deja la portada. En Android 8.1 simulado se ve el WebM; el MP4 solo se oye, igual que cualquier MP4 en ese emulador, así que falta verlo en la tablet real.
 - Todo depende del **código de la familia** (`docs/cifrado.js`). Está en `almacen/privado/`, que no se sube a GitHub: guardar copia. Si se pierde o se cambia, las fotos enviadas no se pueden recuperar.

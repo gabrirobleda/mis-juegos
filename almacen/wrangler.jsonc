@@ -1,9 +1,9 @@
 {
-  "name": "mis-juegos-fotos",
+  "name": "fotos",
   "main": "src/almacen.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "build": { "command": "node -e \"require('fs').copyFileSync('../docs/cifrado.js','web/cifrado.js')\"" },
   "assets": { "directory": "web" },
-  "kv_namespaces": [{ "binding": "FOTOS", "id": "PENDIENTE" }]
+  "kv_namespaces": [{ "binding": "FOTOS", "id": "031340dc3ec44401bbbf2772492ee251" }]
 }

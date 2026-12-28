@@ -1,6 +1,6 @@
 /* Fotos y vídeos que manda la familia: se bajan cuando hay internet y se quedan guardadas en la tablet para verlas sin él. */
 var Fotos = (function () {
-  var ALMACEN = location.hostname === 'localhost' ? 'http://localhost:8787' : '';
+  var ALMACEN = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://fotos.para-mamie.workers.dev';
   var MAXIMO = 500, VIDEOS = 40, base = null, lista = [], ocupado = null, malas = {}, avisar = function () {};
   function bd() {
     if (!base) base = new Promise(function (si, no) {
