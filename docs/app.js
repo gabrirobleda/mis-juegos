@@ -17,6 +17,7 @@
     otra: '<path d="M20 11a8 8 0 0 0-14-4L3 10M3 4v6h6M4 13a8 8 0 0 0 14 4l3-3M21 20v-6h-6"/>',
     atras: '<path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 12h-4"/>',
     borrar: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>',
+    mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
   var ANT = 'mis-juegos:';
@@ -38,7 +39,7 @@
     u = Math.min(Math.min(W, H), Math.max(W, H) / 1.4) / 100;
     document.documentElement.style.setProperty('--u', u + 'px');
   }
-  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir })[pantalla](); }
+  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, fotos: verFotos, puzle: verPuzle })[pantalla](); }
   function ir(p) { pantalla = p; sordoHasta = Date.now() + 450; cerrarAviso(); pintar(); despierta(); }
 
   /* ---------- Inicio ---------- */
@@ -50,7 +51,8 @@
     app.innerHTML = '<div class="pantalla inicio">' +
       '<button class="juego" style="background:#FFE9C2" data-a="es"><div class="dib">' + es + '</div><div><b>Sopa de letras</b><span>en español</span></div></button>' +
       '<button class="juego" style="background:#D9E9FB" data-a="fr"><div class="dib">' + fr + '</div><div><b>Mots mêlés</b><span>en français</span></div></button>' +
-      '<button class="juego" style="background:#DDF0D6" data-a="color"><div class="dib">' + flor + '</div><div><b>Colorear</b><span>Coloriage</span></div></button></div>';
+      '<button class="juego" style="background:#DDF0D6" data-a="color"><div class="dib">' + flor + '</div><div><b>Colorear</b><span>Coloriage</span></div></button>' +
+      '<button class="juego" style="background:#F3E0F2" data-a="puzles"><div class="dib trozos">' + [0, 1, 2, 3].map(function (i) { return '<i style="background-image:url(fotos/gatitos.webp);background-position:' + (i % 2) * 100 + '% ' + (i > 1 ? 100 : 0) + '%"></i>'; }).join('') + '</div><div><b>Puzles</b><span>Puzzles</span></div></button></div>';
     if (hayNueva) location.reload();
   }
 
@@ -164,12 +166,82 @@
     var c = pintados(dib); c[h] = color; guardar('dibujo-' + DIBUJOS[dib].id, c);
     document.querySelector('#lienzo [data-h="' + h + '"]').setAttribute('fill', color || '#FFFFFF');
   }
-  function verElegir() {
+  /* Rejilla de 12 miniaturas, para dibujos y para fotos */
+  function rejilla(cabecera, minis) {
     var col = vertical ? 3 : 4, fil = 12 / col;
     var lado = Math.floor(Math.min((W - 4 * u) / col, (H - 18 * u) / fil) - 2 * u);
-    app.innerHTML = '<div class="pantalla elegir"><div class="fila">' + boton('inicio', 'casa', 'Inicio') + '</div><div class="rejilla">' + DIBUJOS.map(function (d, i) {
-      return '<button class="mini" data-a="dibujo" data-i="' + i + '" aria-label="' + d.id + '" style="width:' + lado + 'px;height:' + lado + 'px;margin:0 ' + Math.max(0, ((W - 4 * u) / col - lado) / 2 - 1) + 'px">' + dibujoSVG(d, pintados(i)) + '</button>';
+    app.innerHTML = '<div class="pantalla elegir"><div class="fila">' + cabecera + '</div><div class="rejilla">' + minis.map(function (m) {
+      return '<button class="mini" data-a="' + m.a + '" data-i="' + m.i + '" aria-label="' + m.nombre + '" style="width:' + lado + 'px;height:' + lado + 'px;margin:0 ' + Math.max(0, ((W - 4 * u) / col - lado) / 2 - 1) + 'px">' + m.html + '</button>';
     }).join('') + '</div></div>';
+  }
+  function verElegir() {
+    rejilla(boton('inicio', 'casa', 'Inicio'), DIBUJOS.map(function (d, i) { return { a: 'dibujo', i: i, nombre: d.id, html: dibujoSVG(d, pintados(i)) }; }));
+  }
+
+  /* ---------- Puzles: tocar una pieza y luego otra las cambia de sitio ---------- */
+  var foto = 0, hoja = 0, puz = null, cogida = -1, guia = -1; // cogida y guia son huecos
+  function verFotos() {
+    document.documentElement.lang = 'es';
+    rejilla(boton('inicio', 'casa', 'Inicio') + (FOTOS.length > 12 ? boton('hoja', 'mas', 'Más fotos') : ''), FOTOS.slice(hoja * 12, hoja * 12 + 12).map(function (f, i) {
+      return { a: 'foto', i: hoja * 12 + i, nombre: f, html: '<img src="fotos/' + f + '.webp" alt="" draggable="false">' };
+    }));
+  }
+  function claveP() { return 'puzle-' + FOTOS[foto]; }
+  function puzleNuevo(n) {
+    var o = [], i;
+    for (i = 0; i < n; i++) o.push(i);
+    do { // ninguna pieza empieza ya en su sitio
+      for (i = n - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = o[i]; o[i] = o[j]; o[j] = t; }
+    } while (o.some(function (p, h) { return p === h; }));
+    puz = { n: n, orden: o }; cogida = guia = -1;
+    guardar(claveP(), puz);
+  }
+  function hecho() { return puz.orden.every(function (p, h) { return p === h; }); }
+  function columnas() { return puz.n === 6 ? 3 : 4; }
+  function verPuzle() {
+    var n = puz.n, col = columnas(), fil = n / col, url = 'url(fotos/' + FOTOS[foto] + '.webp)';
+    var lado = Math.floor(Math.min(vertical ? W - 4 * u : H - 4 * u, vertical ? H - 62 * u : W - 58 * u) / 12) * 12;
+    var h = '';
+    for (var p = 0; p < n; p++) h += '<i data-p="' + p + '" style="width:' + lado / col + 'px;height:' + lado / fil + 'px;background-image:' + url + ';background-size:' + lado + 'px ' + lado + 'px;background-position:-' + (p % col) * lado / col + 'px -' + Math.floor(p / col) * lado / fil + 'px"></i>';
+    var inicio = boton('inicio', 'casa', 'Inicio'), fotos = boton('fotos', 'cuadro', 'Fotos');
+    app.innerHTML = '<div class="pantalla puzle' + (vertical ? ' vert' : '') + '"><div class="mesa" id="mesa" style="width:' + lado + 'px;height:' + lado + 'px">' + h + '</div>' +
+      '<div class="panel">' + (vertical ? '' : '<div class="fila">' + inicio + fotos + '</div>') + '<div class="mensaje" id="mensaje"></div>' +
+      '<div class="modelo"><img src="fotos/' + FOTOS[foto] + '.webp" alt="" draggable="false"></div><div class="fila"><span id="accion"></span>' + (vertical ? fotos + inicio : '') + '</div></div></div>';
+    colocar();
+  }
+  function colocar() { // mueve las piezas que ya están en pantalla, para que se vea adónde va cada una
+    var col = columnas(), fil = puz.n / col, fin = hecho();
+    puz.orden.forEach(function (p, h) {
+      var e = document.querySelector('#mesa [data-p="' + p + '"]');
+      e.style.left = (h % col) * 100 / col + '%'; e.style.top = Math.floor(h / col) * 100 / fil + '%';
+      e.className = (p === h ? 'bien' : '') + (h === cogida ? ' cogida' : '') + (h === guia ? ' guia' : '');
+    });
+    var m = document.getElementById('mensaje');
+    m.innerHTML = fin ? '¡Muy bien!' : cogida < 0 ? 'Toca una pieza.' : 'Ahora toca el sitio donde va.';
+    m.classList.toggle('fin', fin);
+    document.getElementById('mesa').classList.toggle('fin', fin);
+    document.getElementById('accion').innerHTML = fin ? boton('fotos', 'cuadro', 'Otro puzle', 'si') : boton('ayudaPuzle', 'luz', 'Ayuda');
+  }
+  function huecoPuzle(e) {
+    var r = document.getElementById('mesa').getBoundingClientRect(), col = columnas(), fil = puz.n / col;
+    function c(v, k) { return Math.max(0, Math.min(k - 1, Math.floor(v * k))); }
+    return c((e.clientY - r.top) / r.height, fil) * col + c((e.clientX - r.left) / r.width, col);
+  }
+  function tocarPuzle(h) {
+    if (puz.orden[h] === h || h === cogida) return; // las que ya están bien no se mueven
+    if (cogida < 0) { cogida = h; colocar(); return; }
+    cambiar(cogida, h);
+  }
+  function cambiar(a, b) {
+    var t = puz.orden[a]; puz.orden[a] = puz.orden[b]; puz.orden[b] = t;
+    cogida = guia = -1; sordoHasta = Date.now() + 450;
+    guardar(claveP(), hecho() ? null : puz);
+    colocar();
+  }
+  function ayudaPuzle() { // 1.ª vez: enseña la pieza y su sitio · 2.ª vez: la coloca
+    if (guia >= 0 && cogida >= 0) { cambiar(cogida, guia); return; }
+    if (cogida < 0) for (var h = 0; h < puz.n; h++) if (puz.orden[h] !== h) { cogida = h; break; }
+    guia = puz.orden[cogida]; colocar();
   }
 
   /* ---------- Avisos ---------- */
@@ -190,6 +262,17 @@
     nueva: function () { sopaNueva(sopa.lengua); ir('sopa'); },
     cerrar: function () { cerrarAviso(); sordoHasta = Date.now() + 300; },
     elegir: function () { ir('elegir'); },
+    puzles: function () { entrar('fotos'); },
+    fotos: function () { ir('fotos'); },
+    hoja: function () { hoja = (hoja + 1) % Math.ceil(FOTOS.length / 12); ir('fotos'); },
+    foto: function (b) {
+      foto = +b.getAttribute('data-i'); puz = leer(claveP(), null); cogida = guia = -1;
+      if (puz) ir('puzle'); // estaba a medias: sigue donde lo dejó
+      else avisar('¿Cuántas piezas?', boton('piezas6', '', '6 piezas') + boton('piezas12', '', '12 piezas'));
+    },
+    piezas6: function () { puzleNuevo(6); ir('puzle'); },
+    piezas12: function () { puzleNuevo(12); ir('puzle'); },
+    ayudaPuzle: ayudaPuzle,
     dibujo: function (b) { dib = +b.getAttribute('data-i'); pasos = []; ir('color'); },
     tinta: function (b) {
       tinta = +b.getAttribute('data-i');
@@ -217,6 +300,7 @@
     if (b) { b.classList.add('pulsado'); dedos[e.pointerId] = { b: b }; return; }
     if (!aviso.hidden) return;
     if (pantalla === 'sopa' && e.target.closest('#cuadro')) dedos[e.pointerId] = { casilla: casilla(e) };
+    if (pantalla === 'puzle' && e.target.closest('#mesa')) dedos[e.pointerId] = { hueco: huecoPuzle(e), x: e.clientX, y: e.clientY };
     if (pantalla === 'color' && e.target.closest('#lienzo')) tocarDibujo(e);
   });
   document.addEventListener('pointerup', function (e) {
@@ -225,6 +309,11 @@
     if (d.b) {
       d.b.classList.remove('pulsado');
       if (document.body.contains(d.b) && Date.now() >= sordoHasta && cerca(e, d.b)) HACER[d.b.getAttribute('data-a')](d.b);
+    } else if (d.hueco !== undefined) {
+      if (pantalla !== 'puzle' || !aviso.hidden || Date.now() < sordoHasta) return;
+      tocarPuzle(d.hueco);
+      // si ha arrastrado la pieza de verdad (no un temblor), también vale
+      if (cogida === d.hueco && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 16 * u) tocarPuzle(huecoPuzle(e));
     } else if (pantalla === 'sopa' && aviso.hidden && Date.now() >= sordoHasta) tocarLetras(d.casilla, casilla(e));
   });
   document.addEventListener('pointercancel', function (e) {

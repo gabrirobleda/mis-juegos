@@ -1,6 +1,6 @@
 # Mis juegos
 
-Sopas de letras en español y francés, y dibujos para colorear tocando. Pensada para personas mayores y tablets antiguas: todo grande y con toques tolerantes. Funciona sin internet.
+Sopas de letras en español y francés, dibujos para colorear tocando y puzles de 6 o 12 piezas (se tocan dos y se cambian de sitio). Pensada para personas mayores y tablets antiguas: todo grande y con toques tolerantes. Funciona sin internet.
 
 - `docs/` es la app entera, sin dependencias ni compilación. Código compatible con navegadores antiguos (nada de `?.`, `gap` en flex, `aspect-ratio`…).
 - Palabras: `docs/palabras.js` (4–7 letras, sin tildes). Dibujos: `docs/dibujos.js`.
@@ -11,3 +11,12 @@ Sopas de letras en español y francés, y dibujos para colorear tocando. Pensada
     node herramientas/version.mjs
 
 y subirlo. `version.mjs` es imprescindible: sin versión nueva la tablet no se entera. La tablet descarga el cambio al abrir la app con internet y lo aplica en la pantalla de inicio, sin borrar lo que haya hecho.
+
+## Fotos de los puzles
+
+Están pintadas con ComfyUI en local (Flux.1 schnell, licencia Apache 2.0). Con ComfyUI abierto:
+
+    node herramientas/fotos.mjs <carpeta> nombre        (los textos están dentro)
+    python herramientas/a-webp.py <carpeta> nombre      (reduce, recorta y avisa si hay piezas casi iguales: que pase de 15)
+
+y añadir el nombre en `docs/fotos.js`. Una foto cambiada necesita un nombre nuevo, porque la tablet conserva las que ya tiene.
