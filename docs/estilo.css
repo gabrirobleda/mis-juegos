@@ -89,8 +89,8 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .ficha rect { fill: #FFFDF5; stroke: #1F2430; stroke-width: .05; }
 .ficha path { stroke: #1F2430; stroke-width: .04; }
 .ficha circle { fill: #1F2430; }
-.mano .no { opacity: .4; }
-.mano .vale rect { stroke: #1E6B3A; stroke-width: .07; }
+/* las que no puede poner, tachadas; las otras no se destacan, para no darle pistas */
+.tacha { fill: none; stroke: #D0021B; stroke-width: .13; stroke-linecap: round; }
 .mano .cogida rect, .mano .pulsado rect, .ficha.ultima rect { fill: #FFE08A; }
 .ficha.hueco { animation: late 1.6s ease-in-out infinite; }
 .ficha.hueco rect { fill: #FFC93C; stroke: #D0021B; stroke-width: .09; }
@@ -139,6 +139,9 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .latido { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 50); height: calc(var(--u) * 50); margin: calc(var(--u) * -25) 0 0 calc(var(--u) * -25); fill: #E53935; stroke: #fff; stroke-width: .8;
   pointer-events: none; opacity: 0; animation: latido 1.5s ease-out; }
 @keyframes latido { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1.1); } 40% { transform: scale(.95); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1); } }
+
+.b.todo { min-width: 0; line-height: 1.1; text-align: left; }
+.vert .b.todo { flex: 1.5; white-space: nowrap; }
 
 /* Galería */
 .galeria .mini { position: relative; padding: 0; }

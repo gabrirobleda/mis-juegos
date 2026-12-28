@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 15; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 16; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -158,7 +158,7 @@
     app.innerHTML = '<div class="pantalla color' + (vertical ? ' vert' : '') + '"><div class="lienzo" id="lienzo" style="width:' + lado + 'px;height:' + lado + 'px">' + dibujoSVG(DIBUJOS[dib], pintados(dib)) + '</div>' +
       '<div class="panel"><div class="fila">' + boton('elegir', 'cuadro', 'Dibujos') + '</div>' +
       '<div class="colores">' + COLORES.map(function (c, i) { return '<button data-a="tinta" data-i="' + i + '" aria-label="color ' + (i + 1) + '" style="background:' + c + '"' + (i === tinta ? ' class="elegido"' : '') + '></button>'; }).join('') + '</div>' +
-      '<div class="fila">' + boton('deshacer', 'atras', 'Deshacer') + boton('borrar', 'borrar', 'Borrar') + '</div></div></div>';
+      '<div class="fila">' + boton('deshacer', 'atras', 'Deshacer') + boton('borrar', 'borrar', 'BORRAR TODO', 'todo') + '</div></div></div>';
   }
   function hueco(x, y) {
     var e = document.elementFromPoint(x, y), h = e && e.getAttribute && e.getAttribute('data-h');
@@ -233,7 +233,7 @@
     for (var f = 1; f <= 3; f++) w = Math.max(w, Math.min(e.clientWidth / Math.ceil(n / f) - 1.2 * u, (e.clientHeight / f - 1.2 * u) / 2, 13 * u));
     e.innerHTML = dom.manos[0].map(function (x, i) {
       var vale = mio && Domino.lados(dom, x).length;
-      return '<button data-a="ficha" data-i="' + i + '" aria-label="' + x[0] + ' ' + x[1] + '" class="' + (vale ? 'vale' : mio ? 'no' : '') + (i === cogida ? ' cogida' : '') + '" style="width:' + w + 'px;height:' + 2 * w + 'px"><svg viewBox="0 0 1 2">' + fichaSVG(0.5, 1, true, x[0], x[1]) + '</svg></button>';
+      return '<button data-a="ficha" data-i="' + i + '" aria-label="' + x[0] + ' ' + x[1] + '" class="' + (i === cogida ? ' cogida' : '') + '" style="width:' + w + 'px;height:' + 2 * w + 'px"><svg viewBox="0 0 1 2">' + fichaSVG(0.5, 1, true, x[0], x[1]) + (mio && !vale ? '<path class="tacha" d="M.14 .2.860 1.800M.860 .2.140 1.800"/>' : '') + '</svg></button>';
     }).join('');
     // la mesa
     if (!dom.mesa.length) return;
@@ -268,7 +268,7 @@
     } catch (e) { /* sin sonido se juega igual */ }
   }
   /* La ficha viaja despacio desde donde estaba hasta su sitio, suena al llegar y se queda latiendo */
-  var volando = false, VUELO = 1100;
+  var volando = false, VUELO = 1900;
   function volar(desde, luego) {
     var s = document.querySelector('#mesa .ultima'), mesa = document.getElementById('mesa');
     if (!s) { volando = false; verDomino(); luego(); return; }

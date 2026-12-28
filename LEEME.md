@@ -50,10 +50,12 @@ Publicar un cambio del almacén (desde `almacen/`): `npx wrangler@4 deploy`. Pro
 
 ## Dominó: cómo se coloca
 
-Las dobles van siempre cruzadas a sus dos vecinas, también en las esquinas (lo comprueba `prueba.mjs`). Cada ficha viaja 1,1 s desde la mano o el montón, suena al llegar y parpadea. La máquina espera 2,2 s: Mamie necesita ver qué ha pasado.
+Las dobles van siempre cruzadas a sus dos vecinas, también en las esquinas (lo comprueba `prueba.mjs`). Cada ficha viaja 1,9 s desde la mano o el montón, suena al llegar y parpadea. La máquina espera 2,2 s: Mamie necesita ver qué ha pasado.
 
 ## Pantalla de la foto (versión 14)
 
 Anterior (azul) y siguiente (verde) son dos franjas altas a los lados de la foto; abajo solo «Todas» y un corazón grande, sin texto.
 
 Turnos (versión 15): el lado que juega está iluminado y el otro se oscurece; cambia cuando la ficha ha llegado, no antes.
+
+En la mano de Mamie, las fichas que no puede poner llevan una X roja; las que sí, no se señalan (versión 16).
