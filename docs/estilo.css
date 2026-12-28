@@ -1,0 +1,76 @@
+/* --u es el 1 % del lado corto de la pantalla (lo pone app.js). Sin funciones CSS modernas: la tablet es antigua. */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430;
+  font-family: Roboto, "Segoe UI", Arial, sans-serif; touch-action: none; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+#app { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.pantalla { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; padding: calc(var(--u) * 2); }
+
+.b { display: flex; align-items: center; justify-content: center; border: calc(var(--u) * .4) solid #1F2430;
+  border-radius: calc(var(--u) * 2.5); background: #fff; color: #1F2430; font: inherit; font-weight: 700;
+  font-size: calc(var(--u) * 4); height: calc(var(--u) * 11.5); padding: 0 calc(var(--u) * .6); outline: none; }
+.b svg { width: calc(var(--u) * 5.5); height: calc(var(--u) * 5.5); margin-right: calc(var(--u) * 1.4); flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.b.pulsado { background: #FFE08A; }
+.b.si { background: #1E6B3A; color: #fff; border-color: #1E6B3A; }
+
+/* Inicio */
+.inicio { flex-direction: column; }
+.inicio .juego { flex: 1; margin: calc(var(--u) * 1.5); display: flex; align-items: center; border-radius: calc(var(--u) * 4);
+  border: calc(var(--u) * .5) solid #1F2430; padding: 0 calc(var(--u) * 5); font: inherit; color: inherit; text-align: left; outline: none; }
+.inicio .juego.pulsado { background: #FFE08A !important; }
+.inicio .dib { width: calc(var(--u) * 25); height: calc(var(--u) * 19); flex: none; margin-right: calc(var(--u) * 6); }
+.inicio .dib svg { width: 100%; height: 100%; display: block; }
+.inicio b { display: block; font-size: calc(var(--u) * 8.4); line-height: 1.1; }
+.inicio span { display: block; font-size: calc(var(--u) * 5); margin-top: calc(var(--u) * 1); }
+
+/* Sopa */
+.sopa, .color { align-items: stretch; }
+.cuadro { position: relative; flex: none; background: #fff; border: calc(var(--u) * .4) solid #1F2430; border-radius: calc(var(--u) * 2); }
+.cuadro i { position: absolute; border-radius: 999px; }
+.cuadro i.ini { background: #FFC93C; border: calc(var(--u) * .5) solid #1F2430; }
+.cuadro i.pista { border: calc(var(--u) * .8) solid #D0021B; animation: late 1.1s ease-in-out infinite; }
+@keyframes late { 50% { opacity: .25; } }
+.cuadro span { position: absolute; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.panel { flex: 1; display: flex; flex-direction: column; margin-left: calc(var(--u) * 3); min-width: 0; }
+.fila { display: flex; margin: 0 calc(var(--u) * -.8); }
+.fila .b { flex: 1; margin: 0 calc(var(--u) * .8); }
+.tema { font-size: calc(var(--u) * 6.2); font-weight: 700; margin-top: calc(var(--u) * 3); }
+.ayuda { font-size: calc(var(--u) * 3.6); line-height: 1.25; margin: calc(var(--u) * .8) 0 calc(var(--u) * 1.5); min-height: calc(var(--u) * 9); }
+.lista { flex: 1; list-style: none; display: flex; flex-direction: column; justify-content: space-evenly; margin-bottom: calc(var(--u) * 2); }
+.lista li { font-size: calc(var(--u) * 5.6); font-weight: 700; letter-spacing: .06em; padding: 0 calc(var(--u) * 2); line-height: 1.35;
+  border-radius: 999px; align-self: flex-start; }
+.lista li.vista { text-decoration: line-through; text-decoration-thickness: 3px; }
+.lista li.vista::after { content: " \2713"; display: inline-block; margin-left: .35em; }
+
+/* Colorear */
+.lienzo { position: relative; flex: none; }
+.dibujo { width: 100%; height: 100%; display: block; }
+.dibujo .h { stroke: #1F2430; stroke-width: 6; stroke-linejoin: round; }
+.dibujo .l { fill: none; stroke: #1F2430; stroke-width: 6; stroke-linecap: round; pointer-events: none; }
+.dibujo .p { fill: #1F2430; pointer-events: none; }
+.colores { flex: 1; display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: space-between; margin: calc(var(--u) * 2) 0; }
+.colores button { width: 31%; height: calc(var(--u) * 14.5); border-radius: calc(var(--u) * 3); border: calc(var(--u) * .4) solid #1F2430; outline: none; }
+.colores button.elegido { box-shadow: 0 0 0 calc(var(--u) * .7) #FBF4E4, 0 0 0 calc(var(--u) * 1.7) #1F2430; }
+.elegir { flex-direction: column; }
+.elegir .rejilla { flex: 1; display: flex; flex-wrap: wrap; justify-content: space-evenly; align-content: space-evenly; }
+.elegir .mini { background: #fff; border: calc(var(--u) * .4) solid #1F2430; border-radius: calc(var(--u) * 2); padding: calc(var(--u) * .5); overflow: hidden; outline: none; }
+.elegir .mini.pulsado { background: #FFC93C; }
+.elegir .mini svg { pointer-events: none; }
+
+/* Mensajes */
+#aviso { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(31, 36, 48, .55); display: flex; align-items: center; justify-content: center; }
+#aviso .caja { background: #FBF4E4; border: calc(var(--u) * .5) solid #1F2430; border-radius: calc(var(--u) * 4); padding: calc(var(--u) * 6); text-align: center; width: calc(var(--u) * 88); }
+#aviso p { font-size: calc(var(--u) * 7); font-weight: 700; line-height: 1.2; margin-bottom: calc(var(--u) * 6); }
+#aviso .b { height: calc(var(--u) * 17); font-size: calc(var(--u) * 5.6); }
+
+/* Tablet en vertical */
+.vert.sopa, .vert.color { flex-direction: column; align-items: center; }
+.vert .panel { width: 100%; margin: calc(var(--u) * 1) 0 0; }
+.vert .tema { margin-top: 0; }
+.vert .ayuda { min-height: 0; margin: calc(var(--u) * .5) 0; }
+.vert .lista { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-content: space-evenly; }
+.vert .lista li { width: 50%; }
+.vert .colores button { width: 15%; height: calc(var(--u) * 13.5); }
+.vert.color .panel .fila:first-child { order: 3; margin-top: calc(var(--u) * 1.5); }

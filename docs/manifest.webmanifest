@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Mis juegos",
+  "short_name": "Mis juegos",
+  "description": "Sopas de letras en español y en francés, y dibujos para colorear.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#FBF4E4",
+  "theme_color": "#FBF4E4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
