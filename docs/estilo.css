@@ -85,12 +85,36 @@ html, body { height: 100%; overflow: hidden; background: #FBF4E4; color: #1F2430
 .ficha.hueco rect { fill: #FFC93C; stroke: #D0021B; stroke-width: .09; }
 .mensaje { font-size: calc(var(--u) * 5.4); font-weight: 700; line-height: 1.2; }
 .domino .panel { flex: none; width: calc(var(--u) * 34); justify-content: space-between; }
-.vert.domino { flex-direction: column; }
+.vert.domino, .vert.fotos { flex-direction: column; }
+.vert.fotos .panel { width: 100%; }
+.vert .pie { flex: none; min-height: calc(var(--u) * 16); text-align: center; margin-bottom: calc(var(--u) * 2); }
 .vert .mensaje { height: calc(var(--u) * 7); margin-top: calc(var(--u) * 1.5); text-align: center; flex: none; }
 .b.vacio { visibility: hidden; }
 
+/* Fotos de la familia */
+.inicio em { font-style: normal; font-weight: 700; background: #C62828; color: #fff; border-radius: 999px; padding: 0 calc(var(--u) * 2.5); display: inline-block; }
+.fotos { align-items: stretch; }
+.marco { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.marco img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+.marco p { font-size: calc(var(--u) * 6); font-weight: 700; }
+.pie { flex: 1; display: flex; flex-direction: column; justify-content: center; overflow: hidden; overflow-wrap: break-word; }
+.pie b { font-size: calc(var(--u) * 6.4); line-height: 1.15; }
+.pie span { font-size: calc(var(--u) * 5); line-height: 1.2; margin-top: calc(var(--u) * 1); }
+.fotos .panel { flex: none; width: calc(var(--u) * 56); }
+.fotos .fila .b { height: calc(var(--u) * 14); font-size: calc(var(--u) * 5.2); }
+.fotos .fila + .fila { margin-top: calc(var(--u) * 2); }
+
+/* Código de la familia (lo pone un nieto una vez) */
+.codigo { flex-direction: column; align-items: center; justify-content: space-between; font-size: calc(var(--u) * 5); }
+.tecleado { font-size: calc(var(--u) * 6); font-weight: 700; letter-spacing: .08em; }
+.estado { min-height: 1.3em; font-size: calc(var(--u) * 4); text-align: center; }
+.teclas { display: flex; flex-wrap: wrap; justify-content: center; }
+.teclas button { width: 15%; height: calc(var(--u) * 10); margin: .8%; font: inherit; font-weight: 700; color: inherit; background: #fff; border: calc(var(--u) * .4) solid #1F2430; border-radius: calc(var(--u) * 2); outline: none; }
+.teclas .pulsado { background: #FFE08A; }
+.codigo .fila { width: 100%; }
+
 /* Mensajes */
-#aviso { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(31, 36, 48, .55); display: flex; align-items: center; justify-content: center; }
+#aviso { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 18, 26, .9); display: flex; align-items: center; justify-content: center; }
 #aviso .caja { background: #FBF4E4; border: calc(var(--u) * .5) solid #1F2430; border-radius: calc(var(--u) * 4); padding: calc(var(--u) * 6); text-align: center; width: calc(var(--u) * 88); }
 #aviso p { font-size: calc(var(--u) * 7); font-weight: 700; line-height: 1.2; margin-bottom: calc(var(--u) * 6); }
 #aviso .b { height: calc(var(--u) * 17); font-size: calc(var(--u) * 5.6); }

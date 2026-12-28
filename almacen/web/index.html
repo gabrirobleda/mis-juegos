@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FBF4E4">
+<title>Fotos para la abuela</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="familia.css">
+</head>
+<body>
+<main>
+<h1>Fotos para la abuela</h1>
+<form id="entrar" hidden>
+  <label>Código de la familia<input id="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <button class="si">Entrar</button>
+</form>
+<div id="dentro" hidden>
+  <form id="enviar">
+    <label>Tu nombre<input id="de" maxlength="24" autocomplete="given-name" required></label>
+    <label class="elegir">Elegir fotos<input id="archivos" type="file" accept="image/*" multiple></label>
+    <div id="vista"></div>
+    <label>Mensaje (opcional)<input id="texto" maxlength="80" autocomplete="off"></label>
+    <button class="si" id="boton" disabled>Enviar</button>
+  </form>
+  <h2>Últimas enviadas</h2>
+  <div id="ultimas"></div>
+</div>
+<p id="estado" role="status"></p>
+</main>
+<script src="cifrado.js"></script>
+<script src="familia.js"></script>
+</body>
+</html>

@@ -28,3 +28,14 @@ Es una ventana a pantalla completa que muestra la web: sin barra, sin WebAPK, y 
 
 Usa el SDK de `D:\Android\sdk`. La firma está en `android/firma/`, que no se sube a GitHub: guardar copia, porque sin ella habría que desinstalar la app para poner una nueva. El instalador se publica en *Releases*:
 https://github.com/gabrirobleda/mis-juegos/releases/latest/download/mis-juegos.apk
+
+## Fotos de la familia (`almacen/`)
+
+Los nietos envían fotos desde una página web y la tablet las baja sola cuando hay internet (al abrir la app y cada 15 minutos). Quedan guardadas y se ven también sin conexión.
+
+- `almacen/` es un Worker de Cloudflare con un almacén KV (plan gratuito: 1 GB). Sirve la página para enviar y guarda las fotos **cifradas**.
+- Todo depende del **código de la familia** (`docs/cifrado.js`). Está en `almacen/privado/`, que no se sube a GitHub: guardar copia. Si se pierde o se cambia, las fotos enviadas no se pueden recuperar.
+- La página se abre con el código detrás de `#`, que el navegador no envía al servidor.
+- En la tablet se pone una vez: en el inicio, mantener pulsado «versión N» dos segundos. Sin código no aparece el botón «Fotos».
+
+Publicar un cambio del almacén (desde `almacen/`): `npx wrangler@4 deploy`. Probar en local: `node codigo.mjs` y `npx wrangler@4 dev --local --port 8787`, con el código de prueba que está en `codigo.mjs`.

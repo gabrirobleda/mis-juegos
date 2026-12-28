@@ -1,2 +1,7 @@
 android/firma/
 android/salida/
+almacen/privado/
+almacen/.dev.vars
+almacen/.wrangler/
+almacen/web/cifrado.js
+node_modules/

@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 5; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 6; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -34,7 +34,7 @@
     u = Math.min(Math.min(W, H), Math.max(W, H) / 1.4) / 100;
     document.documentElement.style.setProperty('--u', u + 'px');
   }
-  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, domino: verDomino })[pantalla](); }
+  function pintar() { medir(); ({ inicio: verInicio, sopa: verSopa, color: verColor, elegir: verElegir, domino: verDomino, fotos: verFotos, codigo: verCodigo })[pantalla](); }
   var SALIR = boton('inicio', 'salir', 'Salir', 'salir');
   function ir(p) { clearTimeout(relojD); pantalla = p; sordoHasta = Date.now() + 450; cerrarAviso(); pintar(); despierta(); }
 
@@ -48,7 +48,7 @@
       '<button class="juego" style="background:#FFE9C2" data-a="es"><div class="dib">' + es + '</div><div><b>Sopa de letras</b><span>en español</span></div></button>' +
       '<button class="juego" style="background:#D9E9FB" data-a="fr"><div class="dib">' + fr + '</div><div><b>Sopa de letras</b><span>en francés</span></div></button>' +
       '<button class="juego" style="background:#DDF0D6" data-a="color"><div class="dib">' + flor + '</div><div><b>Colorear</b><span>Coloriage</span></div></button>' +
-      '<button class="juego" style="background:#F3E0F2" data-a="domino"><div class="dib"><svg viewBox="-.1 -.1 3.2 2.2">' + fichaSVG(0.6, 1, true, 6, 5) + fichaSVG(2, 1, false, 3, 4) + '</svg></div><div><b>Dominó</b><span>contra la máquina</span></div></button><div class="version">versión ' + VERSION_VISIBLE + '</div></div>';
+      '<button class="juego" style="background:#F3E0F2" data-a="domino"><div class="dib"><svg viewBox="-.1 -.1 3.2 2.2">' + fichaSVG(0.6, 1, true, 6, 5) + fichaSVG(2, 1, false, 3, 4) + '</svg></div><div><b>Dominó</b><span>contra la máquina</span></div></button>' + botonFotos() + '<div class="version" id="version">versión ' + VERSION_VISIBLE + '</div></div>';
     if (hayNueva) location.reload();
   }
 
@@ -277,6 +277,71 @@
     if (cogida >= 0 && q.length === 2) ponerFicha(cogida, q[0] < q[1] ? 'i' : 'd');
   }
 
+  /* ---------- Fotos de la familia ---------- */
+  var familia = leer('familia', null), vistas = leer('fotos-vistas', []), cual = 0, urlFoto = '', mirando = '', tecleado = '', estadoCodigo = '';
+  function nuevas() { return Fotos.lista().filter(function (id) { return vistas.indexOf(id) < 0; }).length; }
+  function botonFotos() { // solo sale en la tablet que tiene puesto el código de la familia
+    if (!familia) return '';
+    var n = nuevas();
+    return '<button class="juego" style="background:#FFDCD2" data-a="fotos"><div class="dib"><svg viewBox="0 0 30 20"><rect x="4" y="1" width="22" height="18" rx="2" fill="#fff" stroke="#1F2430" stroke-width=".8"/><path fill="#E53935" d="M15 15.500C6.500 10 9 4.500 12.400 5c1.500.2 2.300 1.300 2.600 2.200.3-.9 1.100-2 2.600-2.200C21 4.500 23.500 10 15 15.500z"/></svg></div><div><b>Fotos</b><span>' +
+      (n ? '<em>' + n + (n > 1 ? ' nuevas' : ' nueva') + '</em>' : 'de la familia') + '</span></div></button>';
+  }
+  function abrirFotos() { cual = 0; entrar('fotos'); }
+  function verFotos() {
+    document.documentElement.lang = 'es';
+    var ids = Fotos.lista(), id = ids[cual = Math.max(0, Math.min(cual, ids.length - 1))];
+    function flecha(a, t, hay) { return hay ? boton(a, '', t, a === 'fotoOtra' ? 'si' : '') : '<span class="b vacio"></span>'; }
+    app.innerHTML = '<div class="pantalla fotos' + (vertical ? ' vert' : '') + '"><div class="marco" id="marco">' + (id ? '' : '<p>Todavía no hay fotos.</p>') + '</div>' +
+      '<div class="panel"><div class="pie" id="pie"></div><div class="fila">' + flecha('fotoAntes', 'Anterior', cual > 0) + flecha('fotoOtra', 'Siguiente', cual < ids.length - 1) + '</div><div class="fila">' + SALIR + '</div></div></div>';
+    if (!id) return;
+    Fotos.una(id).then(function (f) {
+      if (pantalla !== 'fotos' || Fotos.lista()[cual] !== id || !f) return;
+      mirando = id;
+      if (urlFoto) URL.revokeObjectURL(urlFoto);
+      urlFoto = URL.createObjectURL(f.foto);
+      var i = document.createElement('img'), m = document.getElementById('marco'), b = document.createElement('b'), t = document.createElement('span'), pie = document.getElementById('pie');
+      i.src = urlFoto; i.alt = ''; i.draggable = false; m.textContent = ''; m.appendChild(i);
+      b.textContent = 'De ' + f.de; t.textContent = f.texto || ''; // textContent: lo escribe otra persona
+      pie.textContent = ''; pie.appendChild(b); pie.appendChild(t);
+      if (vistas.indexOf(id) < 0) {
+        vistas = vistas.filter(function (v) { return Fotos.lista().indexOf(v) >= 0; }).concat(id);
+        guardar('fotos-vistas', vistas);
+      }
+    }).catch(function () {});
+  }
+  function pasarFoto(n) { cual += n; sordoHasta = Date.now() + 450; verFotos(); }
+  function traerFotos() { if (familia && navigator.onLine !== false && !document.hidden) Fotos.traer(familia).catch(function () { /* sin internet: ya vendrán */ }); }
+  Fotos.alCambiar(function () { // nunca se le cambia la foto que está mirando ni el botón que está pulsando
+    if (pantalla === 'inicio' && !Object.keys(dedos).length) verInicio();
+    else if (pantalla === 'fotos' && !document.querySelector('#marco img')) verFotos();
+    else if (pantalla === 'fotos') {
+      var i = Fotos.lista().indexOf(mirando); if (i >= 0) cual = i;
+    }
+  });
+  /* El código se pone una sola vez, por un nieto: se mantiene pulsado «versión» dos segundos en el inicio. */
+  function verCodigo() {
+    var t = Cifrado.LETRAS.split('').map(function (c) { return '<button data-a="letra" data-i="' + c + '">' + c + '</button>'; }).join('');
+    var huecos = (tecleado + '················').slice(0, Cifrado.LARGO).replace(/(.{4})(?=.)/g, '$1 ');
+    app.innerHTML = '<div class="pantalla codigo"><b>Código de la familia</b><div class="tecleado">' + huecos + '</div><div class="estado">' + estadoCodigo + '</div><div class="teclas">' + t + '</div>' +
+      '<div class="fila">' + SALIR + boton('quitarLetra', 'atras', 'Borrar') + '</div></div>';
+  }
+  function letra(b) {
+    if (tecleado.length >= Cifrado.LARGO) return;
+    tecleado += b.getAttribute('data-i'); estadoCodigo = '';
+    if (tecleado.length === Cifrado.LARGO) {
+      estadoCodigo = 'Comprobando…';
+      var c;
+      Cifrado.abrir(tecleado).then(function (r) { c = r; return Fotos.traer(c); }).then(function () {
+        familia = c; guardar('familia', c); tecleado = ''; estadoCodigo = '';
+        if (pantalla === 'codigo') history.back();
+      }, function (e) {
+        estadoCodigo = e.estado === 401 ? 'Ese código no es correcto.' : 'No hay conexión. Borra una letra y ponla otra vez.';
+        if (pantalla === 'codigo') verCodigo();
+      });
+    }
+    verCodigo();
+  }
+
   /* ---------- Avisos ---------- */
   function avisar(texto, botones) {
     aviso.innerHTML = '<div class="caja"><p>' + texto + '</p><div class="fila">' + botones + '</div></div>';
@@ -294,6 +359,11 @@
     nueva: function () { sopaNueva(sopa.lengua); ir('sopa'); },
     cerrar: function () { cerrarAviso(); sordoHasta = Date.now() + 300; },
     elegir: function () { ir('elegir'); },
+    fotos: abrirFotos,
+    fotoAntes: function () { pasarFoto(-1); },
+    fotoOtra: function () { pasarFoto(1); },
+    letra: letra,
+    quitarLetra: function () { tecleado = tecleado.slice(0, -1); estadoCodigo = ''; verCodigo(); },
     domino: abrirDomino,
     ficha: tocarFicha,
     robar: function () { Domino.robar(dom, 0); noticia = ''; sordoHasta = Date.now() + 450; seguirDomino(); },
@@ -319,8 +389,11 @@
     var r = el.getBoundingClientRect(), m = 5 * u;
     return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m;
   }
+  var relojV = 0;
   document.addEventListener('pointerdown', function (e) {
     despierta();
+    clearTimeout(relojV);
+    if (e.target.id === 'version') relojV = setTimeout(function () { tecleado = estadoCodigo = ''; if (pantalla === 'inicio') entrar('codigo'); }, 2000);
     if (Date.now() < sordoHasta || e.button > 0) return;
     var b = e.target.closest('[data-a]');
     if (b) { b.classList.add('pulsado'); dedos[e.pointerId] = { b: b }; return; }
@@ -341,6 +414,7 @@
     seguirTrazo(d.trazo, e); acabarTrazo(d.trazo);
   }
   document.addEventListener('pointerup', function (e) {
+    clearTimeout(relojV);
     var d = dedos[e.pointerId]; delete dedos[e.pointerId];
     if (!d) return;
     if (d.b) {
@@ -360,6 +434,7 @@
   }
   document.addEventListener('touchstart', function (e) { e.target.addEventListener('touchend', pantallaCompleta); }, { passive: true });
   document.addEventListener('pointercancel', function (e) {
+    clearTimeout(relojV);
     var d = dedos[e.pointerId]; delete dedos[e.pointerId];
     if (d && d.b) d.b.classList.remove('pulsado');
     else if (d) acabarTrazo(d.trazo);
@@ -400,4 +475,8 @@
 
   history.replaceState(null, '');
   pintar();
+  if (familia) Fotos.repasar().then(function () { if (pantalla === 'inicio' && Fotos.lista().length) verInicio(); traerFotos(); }, function () {});
+  window.addEventListener('online', traerFotos);
+  document.addEventListener('visibilitychange', traerFotos);
+  setInterval(traerFotos, 900000); // cada 15 min mientras esté abierta
 })();

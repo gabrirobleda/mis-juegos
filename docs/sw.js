@@ -1,7 +1,7 @@
 /* Guarda la app entera en la tablet para que funcione sin internet.
    VERSION la escribe herramientas/version.mjs: al cambiar, la tablet se actualiza sola. */
-const VERSION = 'juegos-3fac477a95';
-const ARCHIVOS = ['./', 'estilo.css', 'palabras.js', 'sopa.js', 'dibujos.js', 'domino.js', 'app.js',
+const VERSION = 'juegos-7f964f1217';
+const ARCHIVOS = ['./', 'estilo.css', 'palabras.js', 'sopa.js', 'dibujos.js', 'domino.js', 'cifrado.js', 'fotos.js', 'app.js',
   'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -18,7 +18,7 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || e.request.url.indexOf(self.location.origin) !== 0) return; // el almacén de fotos va aparte
   e.respondWith(caches.open(VERSION).then((c) =>
     (e.request.mode === 'navigate' ? c.match('./') : c.match(e.request, { ignoreSearch: true }))
       .then((r) => r || fetch(e.request))));
