@@ -7,8 +7,13 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#FBF4E4">
 <title>Mis juegos</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<!-- SIN manifiesto a propósito: con él, Chrome instala un «WebAPK» que Android 8 no sabe leer y se cierra al abrir.
+     Con esta etiqueta, el acceso directo abre igualmente en su propia ventana. Ver LEEME.md. -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Mis juegos">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>

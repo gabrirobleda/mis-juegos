@@ -20,6 +20,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
+  var VERSION_VISIBLE = 3; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -52,7 +53,7 @@
       '<button class="juego" style="background:#FFE9C2" data-a="es"><div class="dib">' + es + '</div><div><b>Sopa de letras</b><span>en español</span></div></button>' +
       '<button class="juego" style="background:#D9E9FB" data-a="fr"><div class="dib">' + fr + '</div><div><b>Mots mêlés</b><span>en français</span></div></button>' +
       '<button class="juego" style="background:#DDF0D6" data-a="color"><div class="dib">' + flor + '</div><div><b>Colorear</b><span>Coloriage</span></div></button>' +
-      '<button class="juego" style="background:#F3E0F2" data-a="puzles"><div class="dib trozos">' + [0, 1, 2, 3].map(function (i) { return '<i style="background-image:url(fotos/gatitos.webp);background-position:' + (i % 2) * 100 + '% ' + (i > 1 ? 100 : 0) + '%"></i>'; }).join('') + '</div><div><b>Puzles</b><span>Puzzles</span></div></button></div>';
+      '<button class="juego" style="background:#F3E0F2" data-a="puzles"><div class="dib trozos">' + [0, 1, 2, 3].map(function (i) { return '<i style="background-image:url(fotos/gatitos.webp);background-position:' + (i % 2) * 100 + '% ' + (i > 1 ? 100 : 0) + '%"></i>'; }).join('') + '</div><div><b>Puzles</b><span>Puzzles</span></div></button><div class="version">versión ' + VERSION_VISIBLE + '</div></div>';
     if (hayNueva) location.reload();
   }
 

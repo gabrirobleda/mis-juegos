@@ -5,6 +5,10 @@ Sopas de letras en español y francés, dibujos para colorear tocando y puzles d
 - `docs/` es la app entera, sin dependencias ni compilación. Código compatible con navegadores antiguos (nada de `?.`, `gap` en flex, `aspect-ratio`…).
 - Palabras: `docs/palabras.js` (4–7 letras, sin tildes). Dibujos: `docs/dibujos.js`.
 
+## Por qué no hay manifiesto
+
+El 28/12/2026 la app instalada se cerraba al abrir («s'est arrêté») en la Tab A. Con manifiesto, Chrome instala un WebAPK que Google genera en formato dex 039, y Android 8 o anterior no puede leerlo. No depende de la web. Sin manifiesto, y con `mobile-web-app-capable`, «Añadir a pantalla de inicio» crea un acceso directo que abre en su propia ventana y no usa ese APK. No volver a poner manifiesto, ni mover la app a la raíz de un dominio (ahí Chrome crearía un WebAPK aunque no lo haya).
+
 ## Publicar un cambio
 
     node herramientas/prueba.mjs
