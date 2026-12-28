@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 9; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 10; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -348,7 +348,7 @@
       var i = Fotos.lista().indexOf(mirando); if (i >= 0) cual = i;
     }
   });
-  /* El código se pone una sola vez, por un nieto: se mantiene pulsado «versión» dos segundos en el inicio. */
+  /* El código se pone una sola vez, por un nieto: se mantiene pulsada la esquina de «versión» dos segundos en el inicio. */
   function verCodigo() {
     var t = Cifrado.LETRAS.split('').map(function (c) { return '<button data-a="letra" data-i="' + c + '">' + c + '</button>'; }).join('');
     var huecos = (tecleado + '················').slice(0, Cifrado.LARGO).replace(/(.{4})(?=.)/g, '$1 ');
@@ -422,10 +422,18 @@
     return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m;
   }
   var relojV = 0;
+  function enVersion(e) { // sin código aún: vale toda la esquina, que las letras son pequeñas; con código, solo las letras
+    if (familia) return e.target.id === 'version';
+    var r = document.getElementById('version').getBoundingClientRect();
+    return e.clientX > r.left - 25 * u && e.clientY > r.top - 12 * u;
+  }
   document.addEventListener('pointerdown', function (e) {
     despierta();
     clearTimeout(relojV);
-    if (e.target.id === 'version') relojV = setTimeout(function () { tecleado = estadoCodigo = ''; if (pantalla === 'inicio') entrar('codigo'); }, 2000);
+    if (pantalla === 'inicio' && enVersion(e)) relojV = setTimeout(function () {
+      if (pantalla !== 'inicio') return;
+      dedos = {}; tecleado = estadoCodigo = ''; entrar('codigo'); // al soltar ya no abre el juego de debajo
+    }, 1500);
     if (Date.now() < sordoHasta || e.button > 0) return;
     var b = e.target.closest('[data-a]');
     if (b) { b.classList.add('pulsado'); dedos[e.pointerId] = { b: b }; return; }

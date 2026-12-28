@@ -38,6 +38,6 @@ Los nietos envían fotos desde una página web y la tablet las baja sola cuando 
 - Vídeos: hasta un minuto y de uno en uno. La página los regraba en pequeño (854 px, unos 10 MB por minuto) mientras se reproducen, en WebM si el móvil sabe y si no en MP4. En el almacén duran 60 días; la tablet guarda los 40 últimos y de los demás deja la portada. En Android 8.1 simulado se ve el WebM; el MP4 solo se oye, igual que cualquier MP4 en ese emulador, así que falta verlo en la tablet real.
 - Todo depende del **código de la familia** (`docs/cifrado.js`). Está en `almacen/privado/`, que no se sube a GitHub: guardar copia. Si se pierde o se cambia, las fotos enviadas no se pueden recuperar.
 - La página se abre con el código detrás de `#`, que el navegador no envía al servidor.
-- En la tablet se pone una vez: en el inicio, mantener pulsado «versión N» dos segundos. Sin código no aparece el botón «Fotos».
+- En la tablet se pone una vez: en el inicio, mantener pulsada la esquina de «versión N» dos segundos (vale toda la esquina mientras no haya código). Sin código no aparece el botón «Fotos».
 
 Publicar un cambio del almacén (desde `almacen/`): `npx wrangler@4 deploy`. Probar en local: `node codigo.mjs` y `npx wrangler@4 dev --local --port 8787`, con el código de prueba que está en `codigo.mjs`.
