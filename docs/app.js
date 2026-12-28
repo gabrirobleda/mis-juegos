@@ -20,7 +20,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 3; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 4; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -317,6 +317,17 @@
       if (cogida === d.hueco && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 16 * u) tocarPuzle(huecoPuzle(e));
     } else if (pantalla === 'sopa' && aviso.hidden && Date.now() >= sordoHasta) tocarLetras(d.casilla, casilla(e));
   });
+  // Quita la barra de la dirección pasando a pantalla completa. El navegador solo lo permite en 'touchend' (en 'pointerup'
+  // aún no), y se escucha en lo tocado, no en document, porque el botón puede haber desaparecido ya al cambiar de pantalla.
+  // Si se sale sin querer, vuelve con el siguiente toque.
+  function pantallaCompleta(e) {
+    e.currentTarget.removeEventListener('touchend', pantallaCompleta);
+    var d = document.documentElement;
+    if (document.fullscreenElement || !d.requestFullscreen) return;
+    var p = d.requestFullscreen({ navigationUI: 'hide' });
+    if (p && p.catch) p.catch(function () { /* no se puede: se juega igual */ });
+  }
+  document.addEventListener('touchstart', function (e) { e.target.addEventListener('touchend', pantallaCompleta); }, { passive: true });
   document.addEventListener('pointercancel', function (e) {
     var d = dedos[e.pointerId]; delete dedos[e.pointerId];
     if (d && d.b) d.b.classList.remove('pulsado');
