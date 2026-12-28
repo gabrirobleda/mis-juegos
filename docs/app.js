@@ -14,7 +14,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 6; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 7; // sube uno en cada publicación: se ve en el inicio
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -43,7 +43,7 @@
     document.documentElement.lang = 'es';
     var es = '<svg viewBox="0 0 30 20"><path fill="#C60B1E" d="M0 0h30v20H0z"/><path fill="#FFC400" d="M0 5h30v10H0z"/><path fill="none" stroke="#1F2430" stroke-width=".7" d="M.3.3h29.400v19.400H.3z"/></svg>';
     var fr = '<svg viewBox="0 0 30 20"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0055A4" d="M0 0h10v20H0z"/><path fill="#EF4135" d="M20 0h10v20H20z"/><path fill="none" stroke="#1F2430" stroke-width=".7" d="M.3.3h29.400v19.400H.3z"/></svg>';
-    var flor = dibujoSVG(DIBUJOS[DIBUJOS.length - 1], ['#BFE6FA', '#9CD65A', '#2E9E4F', '#2E9E4F', '#2E9E4F', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#96602F', '#96602F', '#C98B4E']);
+    var flor = dibujoSVG(DIBUJOS.filter(function (d) { return d.id === 'girasol'; })[0], ['#BFE6FA', '#9CD65A', '#2E9E4F', '#2E9E4F', '#2E9E4F', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#FFD83B', '#FB8C00', '#96602F', '#96602F', '#C98B4E']);
     app.innerHTML = '<div class="pantalla inicio">' +
       '<button class="juego" style="background:#FFE9C2" data-a="es"><div class="dib">' + es + '</div><div><b>Sopa de letras</b><span>en español</span></div></button>' +
       '<button class="juego" style="background:#D9E9FB" data-a="fr"><div class="dib">' + fr + '</div><div><b>Sopa de letras</b><span>en francés</span></div></button>' +
@@ -189,8 +189,9 @@
       return '<button class="mini" data-a="' + m.a + '" data-i="' + m.i + '" aria-label="' + m.nombre + '" style="width:' + lado + 'px;height:' + lado + 'px;margin:0 ' + Math.max(0, ((W - 4 * u) / col - lado) / 2 - 1) + 'px">' + m.html + '</button>';
     }).join('') + '</div></div>';
   }
+  var hoja = 0; // página de 12 dibujos
   function verElegir() {
-    rejilla(SALIR, DIBUJOS.map(function (d, i) { return { a: 'dibujo', i: i, nombre: d.id, html: dibujoSVG(d, pintados(i)) }; }));
+    rejilla(SALIR + boton('hoja', 'mas', 'Más dibujos', 'ayudar'), DIBUJOS.map(function (d, i) { return { a: 'dibujo', i: i, nombre: d.id, html: dibujoSVG(d, pintados(i)) }; }).slice(hoja * 12, hoja * 12 + 12));
   }
 
   /* ---------- Dominó: toca una ficha y se coloca sola; si cabe en los dos lados, toca dónde ---------- */
@@ -353,12 +354,13 @@
   var HACER = {
     es: function () { abrirSopa('es'); },
     fr: function () { abrirSopa('fr'); },
-    color: function () { entrar('elegir'); },
+    color: function () { hoja = 0; entrar('elegir'); },
     inicio: function () { history.back(); },
     pista: darPista,
     nueva: function () { sopaNueva(sopa.lengua); ir('sopa'); },
     cerrar: function () { cerrarAviso(); sordoHasta = Date.now() + 300; },
     elegir: function () { ir('elegir'); },
+    hoja: function () { hoja = (hoja + 1) % Math.ceil(DIBUJOS.length / 12); ir('elegir'); },
     fotos: abrirFotos,
     fotoAntes: function () { pasarFoto(-1); },
     fotoOtra: function () { pasarFoto(1); },

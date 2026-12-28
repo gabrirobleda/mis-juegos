@@ -25,7 +25,7 @@ for (const l of ['es', 'fr']) PALABRAS[l].forEach(([tema, ps], t) => {
     });
   }
 });
-assert.equal(DIBUJOS.length, 12);
+assert.equal(DIBUJOS.length % 12, 0); assert.equal(new Set(DIBUJOS.map((d) => d.id)).size, DIBUJOS.length);
 // Dominó: partidas enteras al azar; siempre acaban, casan los números y ninguna ficha se monta sobre otra
 const fines = {}; let menor = 99, larga = 0;
 for (let k = 0; k < 3000; k++) {

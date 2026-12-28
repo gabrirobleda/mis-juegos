@@ -1,6 +1,6 @@
 /* Guarda la app entera en la tablet para que funcione sin internet.
    VERSION la escribe herramientas/version.mjs: al cambiar, la tablet se actualiza sola. */
-const VERSION = 'juegos-7f964f1217';
+const VERSION = 'juegos-e27ea4d710';
 const ARCHIVOS = ['./', 'estilo.css', 'palabras.js', 'sopa.js', 'dibujos.js', 'domino.js', 'cifrado.js', 'fotos.js', 'app.js',
   'icons/icon-192.png', 'icons/icon-512.png'];
 
