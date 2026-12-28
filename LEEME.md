@@ -55,3 +55,5 @@ Las dobles van siempre cruzadas a sus dos vecinas, también en las esquinas (lo 
 ## Pantalla de la foto (versión 14)
 
 Anterior (azul) y siguiente (verde) son dos franjas altas a los lados de la foto; abajo solo «Todas» y un corazón grande, sin texto.
+
+Turnos (versión 15): el lado que juega está iluminado y el otro se oscurece; cambia cuando la ficha ha llegado, no antes.
