@@ -24,3 +24,12 @@ Están pintadas con ComfyUI en local (Flux.1 schnell, licencia Apache 2.0). Con 
     python herramientas/a-webp.py <carpeta> nombre      (reduce, recorta y avisa si hay piezas casi iguales: que pase de 15)
 
 y añadir el nombre en `docs/fotos.js`. Una foto cambiada necesita un nombre nuevo, porque la tablet conserva las que ya tiene.
+
+## La app de Android (`android/`)
+
+Es una ventana a pantalla completa que muestra la web: sin barra, sin WebAPK, y con los juegos actualizándose solos como siempre. Solo hay que volver a compilarla si cambia algo de `android/` (subir `versionCode`):
+
+    bash android/compilar.sh
+
+Usa el SDK de `D:\Android\sdk`. La firma está en `android/firma/`, que no se sube a GitHub: guardar copia, porque sin ella habría que desinstalar la app para poner una nueva. El instalador se publica en *Releases*:
+https://github.com/gabrirobleda/mis-juegos/releases/latest/download/mis-juegos.apk
