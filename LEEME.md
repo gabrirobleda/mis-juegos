@@ -73,7 +73,7 @@ El corazón, una vez puesto, no se puede quitar (versión 18).
 
 ## Sentido de la app (app 1.6, versión 23)
 
-De la 1.3 a la 1.5 fue siempre al revés, para que los botones de la tablet quedaran arriba. Con los bloqueos ya no hacía falta y volvió a su sentido normal; gira como diga la tablet. Al probar, abrir con `am start`: `monkey` cambia el giro automático.
+De la 1.3 a la 1.5 fue siempre al revés, para que los botones de la tablet quedaran arriba. Con los bloqueos ya no hacía falta y volvió a su sentido normal. Desde la 1.7 va fija de pie: no gira al tumbar la tablet. Al probar, abrir con `am start`: `monkey` cambia el giro automático.
 
 ## Actualizar la app desde el menú oculto (app 1.4, versión 20)
 
