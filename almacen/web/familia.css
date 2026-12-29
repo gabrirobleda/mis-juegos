@@ -2,7 +2,9 @@
 [hidden] { display: none !important; }
 body { margin: 0; background: #FBF4E4; color: #1F2430; font: 18px/1.4 system-ui, sans-serif; }
 main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
-h1 { font-size: 28px; margin: 0 0 16px; }
+header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px; }
+h1 { font-size: 28px; margin: 0; }
+#idioma { padding: 8px 14px; font-size: 16px; }
 h2 { font-size: 20px; margin: 32px 0 10px; }
 form { display: grid; gap: 16px; }
 label { display: grid; gap: 6px; font-weight: 600; }
@@ -20,7 +22,7 @@ button, .elegir { font: inherit; font-weight: 700; padding: 14px; border: 2px so
 #ultimas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 #ultimas figure { margin: 0; background: #fff; border-radius: 12px; overflow: hidden; }
 #ultimas .video { position: relative; }
-#ultimas .video::after { content: '▶ Vídeo'; position: absolute; left: 8px; top: 8px; background: rgba(15, 18, 26, .8); color: #fff; font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+#ultimas .video::after { content: '▶ ' attr(data-video); position: absolute; left: 8px; top: 8px; background: rgba(15, 18, 26, .8); color: #fff; font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
 #ultimas img { width: 100%; height: 150px; object-fit: cover; display: block; }
 #ultimas figcaption { padding: 8px 10px; font-size: 15px; overflow-wrap: anywhere; }
 #ultimas .estado { margin: 0; padding: 0 10px 8px; font-size: 15px; font-weight: 700; }

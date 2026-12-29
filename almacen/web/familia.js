@@ -3,18 +3,31 @@
   function di(t, mal) { $('estado').textContent = t; $('estado').className = mal ? 'mal' : ''; }
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* navegación privada */ } }
+  /* Idioma: el que se haya elegido con el botón; si no, el del enlace (?fr o ?es) y, si no, el del móvil. En el HTML, data-fr lleva el francés. */
+  var idioma = leer('idioma') || (location.search.match(/^\?(fr|es)\b/) || [])[1] || (/^fr/i.test(navigator.language) ? 'fr' : 'es');
+  function t(es, fr) { return idioma === 'fr' ? fr : es; }
+  function traducir() {
+    document.documentElement.lang = idioma; document.title = t('Para Mamie', 'Pour Mamie');
+    document.querySelectorAll('[data-fr]').forEach(function (e) {
+      if (!e.dataset.es) e.dataset.es = e.textContent;
+      e.textContent = t(e.dataset.es, e.dataset.fr);
+    });
+    document.querySelectorAll('#ultimas figure').forEach(function (f) { if (f.rotular) f.rotular(); });
+  }
+  $('idioma').onclick = function () { idioma = t('fr', 'es'); guardar('idioma', idioma); if (!$('archivos').disabled) di(''); traducir(); };
+
   async function llamar(ruta, op) {
     var r = await fetch('/api/' + ruta, Object.assign({ headers: { Authorization: 'Bearer ' + acceso.pase } }, op));
     if (!r.ok) { var e = new Error(r.status); e.estado = r.status; throw e; }
     return r;
   }
-  function motivo(e) { return e.estado === 401 ? 'Ese código no es correcto.' : e.estado === 413 ? 'Pesa demasiado.' : e.estado ? 'Ahora mismo no se puede. Prueba más tarde.' : 'No hay conexión. Prueba otra vez.'; }
+  function motivo(e) { return e.estado === 401 ? t('Ese código no es correcto.', 'Ce code n’est pas le bon.') : e.estado === 413 ? t('Pesa demasiado.', 'C’est trop lourd.') : e.estado ? t('Ahora mismo no se puede. Prueba más tarde.', 'Pas possible pour l’instant. Réessaie plus tard.') : t('No hay conexión. Prueba otra vez.', 'Pas de connexion. Réessaie.'); }
 
   async function entrar(codigo) {
     codigo = Cifrado.limpiar(codigo);
     $('entrar').hidden = false; $('dentro').hidden = true;
-    if (codigo.length !== Cifrado.LARGO) { if (codigo) di('El código tiene ' + Cifrado.LARGO + ' letras y números.', true); return; }
-    di('Entrando…');
+    if (codigo.length !== Cifrado.LARGO) { if (codigo) di(t('El código tiene ' + Cifrado.LARGO + ' letras y números.', 'Le code a ' + Cifrado.LARGO + ' lettres et chiffres.'), true); return; }
+    di(t('Entrando…', 'Ouverture…'));
     try {
       acceso = await Cifrado.abrir(codigo);
       var ids = (await (await llamar('fotos')).json()).fotos;
@@ -25,7 +38,7 @@
   }
 
   async function verUltimas(ids) {
-    var caja = $('ultimas'); caja.textContent = ids.length ? '' : 'Todavía no hay ninguna.';
+    var caja = $('ultimas'); caja.textContent = ids.length ? '' : t('Todavía no hay ninguna.', 'Il n’y en a pas encore.');
     await Promise.all(ids.slice(0, CUANTAS).map(async function (id) {
       var f = document.createElement('figure'); caja.appendChild(f);
       try { var p = await Cifrado.descifrar(acceso.clave, await (await llamar('fotos/' + id)).arrayBuffer()); } catch (e) { f.remove(); return; }
@@ -35,23 +48,26 @@
   function ficha(f, id, datos, foto) {
     var i = document.createElement('img'), c = document.createElement('figcaption'), b = document.createElement('button');
     i.src = URL.createObjectURL(foto); i.alt = ''; if (datos.video) f.className = 'video';
-    c.textContent = datos.de + ' · ' + new Date(datos.fecha).toLocaleDateString('es', { day: 'numeric', month: 'short' }) + (datos.texto ? ' · ' + datos.texto : '');
-    b.textContent = 'Borrar'; b.type = 'button';
+    b.type = 'button';
+    f.rotular = function () {
+      c.textContent = datos.de + ' · ' + new Date(datos.fecha).toLocaleDateString(idioma, { day: 'numeric', month: 'short' }) + (datos.texto ? ' · ' + datos.texto : '');
+      b.textContent = t('Borrar', 'Supprimer'); if (datos.video) f.dataset.video = t('Vídeo', 'Vidéo'); marcar(f);
+    };
     b.onclick = async function () {
-      if (!confirm('¿Borrarlo? También desaparecerá de la tablet.')) return;
+      if (!confirm(t('¿Borrarlo? También desaparecerá de la tablet.', 'Supprimer ? Ça disparaîtra aussi de la tablette.'))) return;
       b.disabled = true;
       try {
         if (datos.video) await llamar('videos/' + datos.video, { method: 'DELETE' });
-        await llamar('fotos/' + id, { method: 'DELETE' }); f.remove(); di('Borrada.'); } catch (e) { b.disabled = false; di(motivo(e), true); }
+        await llamar('fotos/' + id, { method: 'DELETE' }); f.remove(); di(t('Borrada.', 'Supprimé.')); } catch (e) { b.disabled = false; di(motivo(e), true); }
     };
     var s = document.createElement('p'); s.className = 'estado'; f.dataset.id = id;
-    f.append(i, c, s, b); marcar(f);
+    f.append(i, c, s, b); f.rotular();
   }
   /* Lo que ha hecho Mamie con cada una */
   var estado = {}, mirado = 0;
   function marcar(f) {
     var e = estado[f.dataset.id];
-    f.querySelector('.estado').textContent = e === 1 ? '❤️ Le gusta' : e === 0 ? '✓ Vista' : 'Sin ver todavía';
+    f.querySelector('.estado').textContent = e === 1 ? t('❤️ Le gusta', '❤️ Elle aime') : e === 0 ? t('✓ Vista', '✓ Vue') : t('Sin ver todavía', 'Pas encore vue');
   }
   async function verEstado() {
     if (!acceso || document.hidden || Date.now() - mirado < 20000) return;
@@ -92,7 +108,7 @@
       var g = new MediaRecorder(new MediaStream(imagen.getVideoTracks().concat(v.salida.stream.getAudioTracks())), { mimeType: tipo, videoBitsPerSecond: 1300000, audioBitsPerSecond: 64000 });
       function cerrar() { vivo = false; clearInterval(reloj); v.pause(); v.onended = null; v.controls = true; document.removeEventListener('visibilitychange', oculto); imagen.getTracks().forEach(function (t) { t.stop(); }); }
       function fallo(e) { if (!vivo) return; cerrar(); g.onstop = null; if (g.state !== 'inactive') g.stop(); no(e); }
-      function oculto() { if (document.hidden) fallo(Object.assign(new Error('oculta'), { texto: 'Se ha parado al salir de la página. Pulsa Enviar y espera sin salir.' })); }
+      function oculto() { if (document.hidden) fallo(Object.assign(new Error('oculta'), { texto: t('Se ha parado al salir de la página. Pulsa Enviar y espera sin salir.', 'Ça s’est arrêté en quittant la page. Touche Envoyer et attends sans sortir.') })); }
       function pintar() {
         if (!vivo) return;
         x.drawImage(v, 0, 0, l.width, l.height);
@@ -133,17 +149,17 @@
   $('archivos').onchange = async function () {
     var lista = [].slice.call(this.files), notas = '', v = lista.filter(function (a) { return /^video\//.test(a.type); })[0];
     this.value = ''; if (!lista.length) return;
-    vaciar(); di('Preparando…');
+    vaciar(); di(t('Preparando…', 'Préparation…'));
     if (v) {
-      if (lista.length > 1) notas = 'Los vídeos, de uno en uno. ';
-      try { var dura = await abrirVideo(v); if (isFinite(dura) && dura > SEGUNDOS + 1) notas += 'Se enviará solo el primer minuto. '; } catch (e) { vaciar(); di('No se puede abrir ese vídeo en este móvil.', true); return; }
+      if (lista.length > 1) notas = t('Los vídeos, de uno en uno. ', 'Les vidéos, une à la fois. ');
+      try { var dura = await abrirVideo(v); if (isFinite(dura) && dura > SEGUNDOS + 1) notas += t('Se enviará solo el primer minuto. ', 'Seule la première minute sera envoyée. '); } catch (e) { vaciar(); di(t('No se puede abrir ese vídeo en este móvil.', 'Impossible d’ouvrir cette vidéo sur ce téléphone.'), true); return; }
     } else {
-      if (lista.length > 10) notas = 'Solo de 10 en 10. ';
+      if (lista.length > 10) notas = t('Solo de 10 en 10. ', '10 à la fois maximum. ');
       for (var a of lista.slice(0, 10)) {
         try {
           var b = await reducir(a), i = document.createElement('img');
           i.src = URL.createObjectURL(b); i.alt = ''; $('vista').appendChild(i); elegidas.push({ foto: b, img: i });
-        } catch (e) { notas += 'No se puede abrir «' + a.name + '». '; }
+        } catch (e) { notas += t('No se puede abrir «' + a.name + '». ', 'Impossible d’ouvrir « ' + a.name + ' ». '); }
       }
     }
     $('boton').disabled = !elegidas.length && !video; di(notas, !!notas);
@@ -163,24 +179,25 @@
     var total = elegidas.length, datos = function () { return { de: de, texto: $('texto').value.trim(), fecha: Date.now() }; };
     try {
       if (video) {
-        di('Preparando el vídeo… No salgas de esta página.');
-        var c = await convertir(function (n) { di('Preparando el vídeo… ' + n + ' %. No salgas de esta página.'); });
-        di('Enviando el vídeo…');
+        di(t('Preparando el vídeo… No salgas de esta página.', 'Préparation de la vidéo… Ne quitte pas cette page.'));
+        var c = await convertir(function (n) { di(t('Preparando el vídeo… ' + n + ' %. No salgas de esta página.', 'Préparation de la vidéo… ' + n + ' %. Ne quitte pas cette page.')); });
+        di(t('Enviando el vídeo…', 'Envoi de la vidéo…'));
         var d = datos(); d.video = await subir('videos', { tipo: c.video.type }, c.video);
         await mandar(d, c.portada); vaciar();
       }
       while (elegidas.length) { // si algo falla, quedan solo las que faltan
-        di('Enviando ' + (total - elegidas.length + 1) + ' de ' + total + '…');
+        di(t('Enviando ', 'Envoi ') + (total - elegidas.length + 1) + t(' de ', ' sur ') + total + '…');
         await mandar(datos(), elegidas[0].foto); elegidas.shift().img.remove();
       }
-      $('texto').value = ''; di('¡Enviado!');
+      $('texto').value = ''; di(t('¡Enviado!', 'Envoyé !'));
     } catch (err) {
       $('boton').disabled = false;
-      di(err.texto || (err.message === 'navegador antiguo' ? 'Este navegador no puede enviar vídeos. Prueba con Chrome o Safari.' : video && !err.estado && !(err instanceof TypeError) ? 'No se ha podido preparar el vídeo. Prueba otra vez.' : motivo(err)), true);
+      di(err.texto || (err.message === 'navegador antiguo' ? t('Este navegador no puede enviar vídeos. Prueba con Chrome o Safari.', 'Ce navigateur ne peut pas envoyer de vidéos. Essaie avec Chrome ou Safari.') : video && !err.estado && !(err instanceof TypeError) ? t('No se ha podido preparar el vídeo. Prueba otra vez.', 'La vidéo n’a pas pu être préparée. Réessaie.') : motivo(err)), true);
     }
     $('archivos').disabled = false;
   };
   $('entrar').onsubmit = function (e) { e.preventDefault(); entrar($('codigo').value); };
   $('de').value = leer('nombre');
+  traducir();
   entrar(location.hash.slice(1) || leer('codigo'));
 })();

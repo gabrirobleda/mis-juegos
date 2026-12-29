@@ -11,21 +11,21 @@
 </head>
 <body>
 <main>
-<h1>Para Mamie</h1>
+<header><h1 data-fr="Pour Mamie">Para Mamie</h1><button type="button" id="idioma" data-fr="Español">Français</button></header>
 <form id="entrar" hidden>
-  <label>Código de la familia<input id="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-  <button class="si">Entrar</button>
+  <label><span data-fr="Code de la famille">Código de la familia</span><input id="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <button class="si" data-fr="Entrer">Entrar</button>
 </form>
 <div id="dentro" hidden>
   <form id="enviar">
-    <label>Tu nombre<input id="de" maxlength="24" autocomplete="given-name" required></label>
-    <label class="elegir">Elegir fotos o un vídeo<input id="archivos" type="file" accept="image/*,video/*" multiple></label>
+    <label><span data-fr="Ton nom">Tu nombre</span><input id="de" maxlength="24" autocomplete="given-name" required></label>
+    <label class="elegir"><span data-fr="Choisir des photos ou une vidéo">Elegir fotos o un vídeo</span><input id="archivos" type="file" accept="image/*,video/*" multiple></label>
     <div id="vista"></div>
     <video id="video" playsinline preload="auto" hidden></video>
-    <label>Mensaje (opcional)<input id="texto" maxlength="80" autocomplete="off"></label>
-    <button class="si" id="boton" disabled>Enviar</button>
+    <label><span data-fr="Message (facultatif)">Mensaje (opcional)</span><input id="texto" maxlength="80" autocomplete="off"></label>
+    <button class="si" id="boton" data-fr="Envoyer" disabled>Enviar</button>
   </form>
-  <h2>Últimas enviadas</h2>
+  <h2 data-fr="Derniers envois">Últimas enviadas</h2>
   <div id="ultimas"></div>
 </div>
 <p id="estado" role="status"></p>
