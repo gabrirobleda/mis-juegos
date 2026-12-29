@@ -15,7 +15,7 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 20; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 21; // sube uno en cada publicación: se ve en el inicio
   var VERSION_APP = '1.4'; // la última app de Android publicada (android/AndroidManifest.xml): si la tablet tiene otra, ofrece actualizar
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
@@ -87,8 +87,13 @@
     var h = '';
     sopa.palabras.forEach(function (w, i) { if (w.vista) h += caja(w.ini, w.fin, lado, lado * 0.09, 'background:' + MARCAS[i]); });
     h += '<i class="trazo" id="trazo" hidden></i>';
-    if (pista) { var w = sopa.palabras[pista.i]; h += caja(w.ini, pista.nivel > 1 ? w.fin : w.ini, lado, lado * 0.02, '', 'pista'); }
-    for (var k = 0; k < N * N; k++) h += '<span style="left:' + (k % N) * lado + 'px;top:' + Math.floor(k / N) * lado + 'px;width:' + lado + 'px;height:' + lado + 'px;font-size:' + lado * 0.66 + 'px">' + sopa.letras[k] + '</span>';
+    var ini = -1; // la primera letra de la ayuda: blanca, más grande y sobre un círculo rojo que no se apaga
+    if (pista) {
+      var w = sopa.palabras[pista.i]; ini = w.ini;
+      if (pista.nivel > 1) h += caja(w.ini, w.fin, lado, lado * 0.02, '', 'pista');
+      h += caja(ini, ini, lado, -lado * 0.1, '', 'letra');
+    }
+    for (var k = 0; k < N * N; k++) h += '<span' + (k === ini ? ' class="letra"' : '') + ' style="left:' + (k % N) * lado + 'px;top:' + Math.floor(k / N) * lado + 'px;width:' + lado + 'px;height:' + lado + 'px;font-size:' + lado * (k === ini ? 0.92 : 0.66) + 'px">' + sopa.letras[k] + '</span>';
     var lista = sopa.palabras.map(function (w, i) { return '<li' + (w.vista ? ' class="vista" style="background:' + MARCAS[i] + '"' : '') + '>' + w.p + '</li>'; }).join('');
     var total = lado * N + borde, mandos = barra(SALIR + boton('pista', 'luz', 'Ayuda', 'ayudar'), vertical ? '' : 'apilada');
     app.innerHTML = '<div class="pantalla sopa' + (vertical ? ' vert' : '') + '">' + (vertical ? mandos : '') + '<div class="cuadro" id="cuadro" style="width:' + total + 'px;height:' + total + 'px">' + h + '</div>' +
@@ -147,7 +152,7 @@
     if (pantalla !== 'sopa' || !sopa.palabras.every(function (w) { return w.vista; })) return;
     avisar('¡Muy bien!<br>Las has encontrado todas.', boton('nueva', 'mas', 'Siguiente', 'si'));
   }
-  function darPista() { // 1.ª vez: rodea la primera letra · 2.ª vez: rodea la palabra entera
+  function darPista() { // 1.ª vez: marca la primera letra · 2.ª vez: rodea la palabra entera
     if (pista) pista.nivel = 2;
     else for (var i = 0; i < sopa.palabras.length; i++) if (!sopa.palabras[i].vista) { pista = { i: i, nivel: 1 }; break; }
     trazo = null; verSopa();

@@ -78,3 +78,5 @@ Siempre en vertical y girada 180°: Mamie le da la vuelta a la tablet y los boto
 ## Actualizar la app desde el menú oculto (app 1.4, versión 20)
 
 Esquina de abajo a la derecha, cuatro segundos → «Actualizar la app» (solo sale si hay una más nueva). `Actualizar.java` baja la última de GitHub y Android pide confirmarlo; funciona con «Solo esta app» puesto. Al publicar una app: subir `versionCode`/`versionName` en el manifiesto y `VERSION_APP` en `docs/app.js`, compilar, crear la versión en GitHub con el archivo `mis-juegos.apk` y publicar la web.
+
+Versión 21: la letra de la ayuda en la sopa va en blanco, más grande, sobre un círculo rojo que no se apaga (antes era un aro fino que parpadeaba y Mamie no lo veía).
