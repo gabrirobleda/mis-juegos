@@ -15,7 +15,8 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 19; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_VISIBLE = 20; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_APP = '1.4'; // la última app de Android publicada (android/AndroidManifest.xml): si la tablet tiene otra, ofrece actualizar
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
@@ -471,13 +472,18 @@
   Fotos.alCambiar(fotosCambiadas);
   /* Ajustes de la familia: se mantiene pulsada la esquina de «versión» en el inicio (cuatro segundos si el código ya está puesto).
      Tablet: lo pone la app de Android (android/), que puede dejar sin internet a las demás apps. */
-  var nativa = window.Tablet || null;
+  var nativa = window.Tablet || null, actualizando = '';
   function verAjustes() {
     var puesto = nativa && nativa.soloEsta();
     app.innerHTML = '<div class="pantalla codigo ajustes' + (vertical ? ' vert' : '') + '">' + barra(SALIR) + '<b>Para la familia</b><div><p>Internet solo para esta app:<br><strong>' + (!nativa ? 'hay que instalar la app nueva' : puesto ? 'SÍ' : 'NO') + '</strong></p>' +
       (nativa ? '<div class="fila">' + (puesto ? boton('internet', '', 'Dar internet a todas') : boton('internet', '', 'Solo esta app', 'si')) + '</div>' : '') + '</div>' +
-      '<div class="fila">' + boton('ponerCodigo', '', familia ? 'Cambiar el código' : 'Poner el código', familia ? '' : 'si') + '</div></div>';
+      '<div class="fila">' + boton('ponerCodigo', '', familia ? 'Cambiar el código' : 'Poner el código', familia ? '' : 'si') + '</div>' + verActualizar() + '</div>';
   }
+  function verActualizar() {
+    if (!nativa || !nativa.version) return '';
+    return nativa.version() === VERSION_APP ? '<div class="estado">App al día (' + VERSION_APP + ')</div>' : '<div class="fila">' + boton('actualizar', '', actualizando || 'Actualizar la app', 'si') + '</div>';
+  }
+  window.alActualizar = function (t) { actualizando = t; if (pantalla === 'ajustes') verAjustes(); };
   window.alCambiarTablet = function () { if (pantalla === 'ajustes') verAjustes(); };
   function verCodigo() {
     var t = Cifrado.LETRAS.split('').map(function (c) { return '<button data-a="letra" data-i="' + c + '">' + c + '</button>'; }).join('');
@@ -529,6 +535,7 @@
     fotoAntes: function () { pasarFoto(-1); },
     fotoOtra: function () { pasarFoto(1); },
     internet: function () { nativa.ponerSoloEsta(!nativa.soloEsta()); },
+    actualizar: function () { nativa.actualizar(); },
     ponerCodigo: function () { tecleado = estadoCodigo = ''; ir('codigo'); },
     letra: letra,
     quitarLetra: function () { tecleado = tecleado.slice(0, -1); estadoCodigo = ''; verCodigo(); },

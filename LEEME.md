@@ -74,3 +74,7 @@ El corazón, una vez puesto, no se puede quitar (versión 18).
 ## La app va al revés (app 1.3)
 
 Siempre en vertical y girada 180°: Mamie le da la vuelta a la tablet y los botones, también el de inicio, le quedan arriba, lejos de las manos. No gira. Se pide en el manifiesto (`reversePortrait`), pero Android lo ignora si el giro automático está quitado: entonces la vuelta la da `darLaVuelta()`. Sigue anulando «atrás» y «recientes». Al probar, abrir con `am start`: `monkey` vuelve a activar el giro automático.
+
+## Actualizar la app desde el menú oculto (app 1.4, versión 20)
+
+Esquina de abajo a la derecha, cuatro segundos → «Actualizar la app» (solo sale si hay una más nueva). `Actualizar.java` baja la última de GitHub y Android pide confirmarlo; funciona con «Solo esta app» puesto. Al publicar una app: subir `versionCode`/`versionName` en el manifiesto y `VERSION_APP` en `docs/app.js`, compilar, crear la versión en GitHub con el archivo `mis-juegos.apk` y publicar la web.

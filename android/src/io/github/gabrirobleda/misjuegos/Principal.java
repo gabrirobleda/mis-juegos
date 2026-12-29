@@ -6,13 +6,16 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.hardware.display.DisplayManager;
+import android.net.Uri;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
@@ -30,7 +33,8 @@ public class Principal extends Activity {
     private static final String WEB = "https://gabrirobleda.github.io/mis-juegos/";
     private static final long APAGAR_TRAS = 10 * 60 * 1000;
 
-    private static final int PERMISO = 1;
+    private static final int PERMISO = 1, INSTALAR = 2;
+    static Principal viva;
 
     private WebView web;
     private final Handler reloj = new Handler(Looper.getMainLooper());
@@ -39,6 +43,7 @@ public class Principal extends Activity {
 
     @Override protected void onCreate(Bundle guardado) {
         super.onCreate(guardado);
+        viva = this;
         crearWeb();
         escucharTeclas();
         ((DisplayManager) getSystemService(DISPLAY_SERVICE)).registerDisplayListener(giro, reloj);
@@ -62,6 +67,21 @@ public class Principal extends Activity {
     private final class Tablet {
         @JavascriptInterface public boolean soloEsta() { return Bloqueo.querido(Principal.this) && Bloqueo.permitido(Principal.this); }
         @JavascriptInterface public void ponerSoloEsta(boolean si) { runOnUiThread(() -> bloquear(si)); }
+        @JavascriptInterface public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; }
+        }
+        @JavascriptInterface public void actualizar() { runOnUiThread(Principal.this::actualizar); }
+    }
+
+    private boolean puedeInstalar() { return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(); }
+    private void actualizar() {
+        if (puedeInstalar()) { Actualizar.empezar(this); return; }
+        // Android pide este permiso una sola vez
+        startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), INSTALAR);
+    }
+    /** Lo que se lee en el botón de actualizar; vacío, el texto de siempre. */
+    void contar(String estado) {
+        if (web != null) web.evaluateJavascript("window.alActualizar&&alActualizar(" + org.json.JSONObject.quote(estado) + ")", null);
     }
 
     private void bloquear(boolean si) {
@@ -74,6 +94,7 @@ public class Principal extends Activity {
 
     @Override protected void onActivityResult(int que, int resultado, Intent datos) {
         if (que == PERMISO && resultado == RESULT_OK) bloquear(true);
+        if (que == INSTALAR && puedeInstalar()) Actualizar.empezar(this);
     }
 
     private void crearWeb() {
@@ -169,6 +190,7 @@ public class Principal extends Activity {
     @Override protected void onResume() { super.onResume(); delante = true; darLaVuelta(); if (web != null) web.onResume(); noApagar(); if (Bloqueo.querido(this)) Bloqueo.aplicar(this); }
     @Override protected void onPause() { delante = false; tapada = SystemClock.elapsedRealtime(); if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
+        if (viva == this) viva = null;
         unregisterReceiver(teclas);
         ((DisplayManager) getSystemService(DISPLAY_SERVICE)).unregisterDisplayListener(giro);
         reloj.removeCallbacksAndMessages(null);
