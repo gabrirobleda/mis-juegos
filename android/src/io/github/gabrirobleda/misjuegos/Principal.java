@@ -152,10 +152,28 @@ public class Principal extends Activity {
     @SuppressWarnings("deprecation")
     @Override public void onWindowFocusChanged(boolean foco) {
         super.onWindowFocusChanged(foco);
+        reloj.removeCallbacks(cerrarBarra);
+        if (!foco) cerrarBarra.run();
         if (foco) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
             | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
+
+    /**
+     * La barra de notificaciones no se puede quitar, pero al abrirse tapa la app sin pararla: mientras pase eso, se cierra.
+     * Solo cierra la barra; el menú de apagar la tablet sigue funcionando.
+     */
+    private final Runnable cerrarBarra = new Runnable() {
+        @android.annotation.SuppressLint("WrongConstant")
+        @Override public void run() {
+            if (!delante || hasWindowFocus()) return;
+            try {
+                Object barra = getSystemService("statusbar");
+                barra.getClass().getMethod("collapsePanels").invoke(barra);
+            } catch (ReflectiveOperationException | RuntimeException e) { return; } // esta tablet no lo permite
+            reloj.postDelayed(this, 100);
+        }
+    };
 
     /** Los botones táctiles de la tablet se tocan sin querer al sujetarla. «Atrás» no hace nada: para salir de un juego está «Salir». */
     @SuppressWarnings("deprecation")
@@ -188,7 +206,7 @@ public class Principal extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); delante = true; darLaVuelta(); if (web != null) web.onResume(); noApagar(); if (Bloqueo.querido(this)) Bloqueo.aplicar(this); }
-    @Override protected void onPause() { delante = false; tapada = SystemClock.elapsedRealtime(); if (web != null) web.onPause(); super.onPause(); }
+    @Override protected void onPause() { delante = false; reloj.removeCallbacks(cerrarBarra); tapada = SystemClock.elapsedRealtime(); if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
         if (viva == this) viva = null;
         unregisterReceiver(teclas);

@@ -80,3 +80,7 @@ Siempre en vertical y girada 180°: Mamie le da la vuelta a la tablet y los boto
 Esquina de abajo a la derecha, cuatro segundos → «Actualizar la app» (solo sale si hay una más nueva). `Actualizar.java` baja la última de GitHub y Android pide confirmarlo; funciona con «Solo esta app» puesto. Al publicar una app: subir `versionCode`/`versionName` en el manifiesto y `VERSION_APP` en `docs/app.js`, compilar, crear la versión en GitHub con el archivo `mis-juegos.apk` y publicar la web.
 
 Versión 21: la letra de la ayuda en la sopa va en blanco, más grande, sobre un círculo rojo que no se apaga (antes era un aro fino que parpadeaba y Mamie no lo veía).
+
+## Barra de notificaciones (app 1.5, versión 22)
+
+Con la tablet al revés le queda abajo y la abre sin querer. Android no deja quitarla: `cerrarBarra` (`Principal.java`) la cierra en cuanto se abre encima de los juegos. Fuera de la app funciona como siempre.

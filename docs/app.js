@@ -15,8 +15,8 @@
     mas: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     cuadro: '<path d="M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4"/>'
   };
-  var VERSION_VISIBLE = 21; // sube uno en cada publicación: se ve en el inicio
-  var VERSION_APP = '1.4'; // la última app de Android publicada (android/AndroidManifest.xml): si la tablet tiene otra, ofrece actualizar
+  var VERSION_VISIBLE = 22; // sube uno en cada publicación: se ve en el inicio
+  var VERSION_APP = '1.5'; // la última app de Android publicada (android/AndroidManifest.xml): si la tablet tiene otra, ofrece actualizar
   var ANT = 'mis-juegos:';
   function leer(k, si) { try { var v = JSON.parse(localStorage.getItem(ANT + k)); return v === null ? si : v; } catch (e) { return si; } }
   function guardar(k, v) { try { localStorage.setItem(ANT + k, JSON.stringify(v)); } catch (e) { /* sin sitio: se juega igual */ } }
