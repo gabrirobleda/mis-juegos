@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.hardware.display.DisplayManager;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
+import android.view.Surface;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -39,7 +41,22 @@ public class Principal extends Activity {
         super.onCreate(guardado);
         crearWeb();
         escucharTeclas();
+        ((DisplayManager) getSystemService(DISPLAY_SERVICE)).registerDisplayListener(giro, reloj);
     }
+
+    /**
+     * La app va siempre al revés, para que los botones de la tablet queden arriba. Se pide en el manifiesto, pero Android
+     * no hace caso si el giro automático está quitado: entonces se le da la vuelta aquí.
+     */
+    @SuppressWarnings("deprecation")
+    private void darLaVuelta() {
+        if (web != null) web.setRotation(getWindowManager().getDefaultDisplay().getRotation() == Surface.ROTATION_0 ? 180 : 0);
+    }
+    private final DisplayManager.DisplayListener giro = new DisplayManager.DisplayListener() {
+        @Override public void onDisplayAdded(int id) { }
+        @Override public void onDisplayRemoved(int id) { }
+        @Override public void onDisplayChanged(int id) { darLaVuelta(); }
+    };
 
     /** Lo que la página puede pedir a la tablet. Solo lo ve nuestra web, porque la app no abre ninguna otra. */
     private final class Tablet {
@@ -96,6 +113,7 @@ public class Principal extends Activity {
             }
         });
         setContentView(web);
+        darLaVuelta();
         web.loadUrl(WEB);
     }
 
@@ -148,10 +166,11 @@ public class Principal extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(teclas, f, RECEIVER_NOT_EXPORTED); else registerReceiver(teclas, f);
     }
 
-    @Override protected void onResume() { super.onResume(); delante = true; if (web != null) web.onResume(); noApagar(); if (Bloqueo.querido(this)) Bloqueo.aplicar(this); }
+    @Override protected void onResume() { super.onResume(); delante = true; darLaVuelta(); if (web != null) web.onResume(); noApagar(); if (Bloqueo.querido(this)) Bloqueo.aplicar(this); }
     @Override protected void onPause() { delante = false; tapada = SystemClock.elapsedRealtime(); if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onDestroy() {
         unregisterReceiver(teclas);
+        ((DisplayManager) getSystemService(DISPLAY_SERVICE)).unregisterDisplayListener(giro);
         reloj.removeCallbacksAndMessages(null);
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();

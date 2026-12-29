@@ -70,3 +70,7 @@ El corazón, una vez puesto, no se puede quitar (versión 18).
 
 - «Atrás» no hace nada y «recientes» devuelve a la app al momento (`Principal.java`): Mamie los toca al sujetar la tablet. El de inicio, que es de apretar, sí sale de la app: es la salida para la familia.
 - En las fotos no va nada a los lados, que es por donde la agarra: «Anterior» y «Siguiente» están arriba, y también se pasa deslizando.
+
+## La app va al revés (app 1.3)
+
+Siempre en vertical y girada 180°: Mamie le da la vuelta a la tablet y los botones, también el de inicio, le quedan arriba, lejos de las manos. No gira. Se pide en el manifiesto (`reversePortrait`), pero Android lo ignora si el giro automático está quitado: entonces la vuelta la da `darLaVuelta()`. Sigue anulando «atrás» y «recientes». Al probar, abrir con `am start`: `monkey` vuelve a activar el giro automático.
