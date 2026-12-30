@@ -1,5 +1,5 @@
 (function () {
-  var $ = function (id) { return document.getElementById(id); }, acceso = null, elegidas = [], video = null, CUANTAS = 12, SEGUNDOS = 60;
+  var $ = function (id) { return document.getElementById(id); }, acceso = null, elegidas = [], faltan = [], video = null, CUANTAS = 12, SEGUNDOS = 60;
   function di(t, mal) { $('estado').textContent = t; $('estado').className = mal ? 'mal' : ''; }
   function leer(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* navegación privada */ } }
@@ -38,13 +38,25 @@
   }
 
   async function verUltimas(ids) {
-    var caja = $('ultimas'); caja.textContent = ids.length ? '' : t('Todavía no hay ninguna.', 'Il n’y en a pas encore.');
-    await Promise.all(ids.slice(0, CUANTAS).map(async function (id) {
-      var f = document.createElement('figure'); caja.appendChild(f);
-      try { var p = await Cifrado.descifrar(acceso.clave, await (await llamar('fotos/' + id)).arrayBuffer()); } catch (e) { f.remove(); return; }
+    $('ultimas').textContent = ids.length ? '' : t('Todavía no hay ninguna.', 'Il n’y en a pas encore.');
+    faltan = ids; await verMas();
+  }
+  /* De 12 en 12, para no bajarlas todas cada vez que se abre la página */
+  async function verMas() {
+    var caja = $('ultimas'), sinRed = [], fallo;
+    $('mas').disabled = true;
+    await Promise.all(faltan.splice(0, CUANTAS).map(async function (id) {
+      var f = document.createElement('figure'), b;
+      caja.insertBefore(f, [].find.call(caja.children, function (g) { return g.dataset.id < id; }) || null); // en su sitio por fecha
+      try { b = await (await llamar('fotos/' + id)).arrayBuffer(); } catch (e) { f.remove(); if (e.estado !== 404) { sinRed.push(id); fallo = e; } return; }
+      try { var p = await Cifrado.descifrar(acceso.clave, b); } catch (e) { f.remove(); return; }
       ficha(f, id, p.datos, p.foto);
     }));
+    faltan = sinRed.sort().reverse().concat(faltan); // las que no han llegado se piden otra vez con el mismo botón
+    $('mas').hidden = !faltan.length; $('mas').disabled = false;
+    if (fallo) di(motivo(fallo), true);
   }
+  $('mas').onclick = function () { di(''); verMas(); };
   function ficha(f, id, datos, foto) {
     var i = document.createElement('img'), c = document.createElement('figcaption'), b = document.createElement('button');
     i.src = URL.createObjectURL(foto); i.alt = ''; if (datos.video) f.className = 'video';

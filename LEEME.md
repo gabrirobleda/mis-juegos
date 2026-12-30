@@ -37,6 +37,7 @@ Los nietos envían fotos desde una página web y la tablet las baja sola cuando 
 - `almacen/` es un Worker de Cloudflare con un almacén KV (plan gratuito: 1 GB). Sirve la página para enviar y guarda las fotos **cifradas**.
 - Vídeos: hasta un minuto y de uno en uno. La página los regraba en pequeño (854 px, unos 10 MB por minuto) mientras se reproducen, en WebM si el móvil sabe y si no en MP4. En el almacén duran 60 días; la tablet guarda los 40 últimos y de los demás deja la portada. En Android 8.1 simulado se ve el WebM; el MP4 solo se oye, igual que cualquier MP4 en ese emulador, así que falta verlo en la tablet real.
 - Todo depende del **código de la familia** (`docs/cifrado.js`). Está en `almacen/privado/`, que no se sube a GitHub: guardar copia. Si se pierde o se cambia, las fotos enviadas no se pueden recuperar.
+- La página enseña las 12 últimas y «Ver más» saca otras 12 cada vez, para no bajarlas todas al abrirla. En el almacén no se borra ninguna foto sola.
 - La página se abre con el código detrás de `#`, que el navegador no envía al servidor.
 - En la tablet se pone una vez: en el inicio, mantener pulsada la esquina de «versión N» dos segundos (vale toda la esquina mientras no haya código). Sin código no aparece el botón «Fotos».
 

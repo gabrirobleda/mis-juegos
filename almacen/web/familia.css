@@ -27,5 +27,7 @@ button, .elegir { font: inherit; font-weight: 700; padding: 14px; border: 2px so
 #ultimas figcaption { padding: 8px 10px; font-size: 15px; overflow-wrap: anywhere; }
 #ultimas .estado { margin: 0; padding: 0 10px 8px; font-size: 15px; font-weight: 700; }
 #ultimas button { width: 100%; border-width: 1px 0 0; border-radius: 0; padding: 9px; font-size: 15px; font-weight: 600; }
+#mas { width: 100%; margin-top: 16px; }
+#mas:disabled { opacity: .45; }
 #estado { font-weight: 700; min-height: 1.5em; }
 #estado.mal { color: #B3261E; }
